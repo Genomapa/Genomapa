@@ -1,6 +1,6 @@
 /* GenoMapa — interface (assistente em etapas + mapa MapLibre). Sem etapa de compilação. */
 "use strict";
-const VERSAO_INTERFACE = "0.2.0";
+const VERSAO_INTERFACE = "0.3.1";
 
 // ------------------------------------------------------------------ utilidades
 const $ = (s, r = document) => r.querySelector(s);
