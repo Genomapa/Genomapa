@@ -1,0 +1,18 @@
+title: "[Ideia] "
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Conte sua ideia para o GenoMapa! Não precisa saber programar. ⚠️ Não publique genealogias reais.
+  - type: textarea
+    id: ideia
+    attributes:
+      label: O que você gostaria que o GenoMapa fizesse?
+    validations:
+      required: true
+  - type: textarea
+    id: porque
+    attributes:
+      label: Para que isso serviria na sua pesquisa?
+      description: Um exemplo de situação ajuda a entender a necessidade.
