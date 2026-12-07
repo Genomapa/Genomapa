@@ -2,7 +2,7 @@
 
 **Mapas a partir de genealogias.** O GenoMapa lê as árvores que você já faz no **GenoPro**, descobre onde cada pessoa vivia e desenha mapas prontos para relatório e artigo. Os mapas mostram os **deslocamentos entre gerações** e a **concentração de parentes no território**.
 
-Foi feito para pesquisa em antropologia e história indígena, mas serve para qualquer genealogia em que o lugar de cada pessoa importa. Para usar não é preciso saber programar nem usar SIG: o programa leva você por 9 etapas, da árvore ao mapa final.
+
 
 ![Mapa de fluxos entre gerações feito com a genealogia fictícia de exemplo](docs/img/exemplo_mapa_fluxos.png)
 
