@@ -372,7 +372,7 @@ TELAS.genealogia = async (p) => {
   p.append(caixa);
   if (gs.length) {
     const b = document.createElement("div");
-    b.innerHTML = `<h2>Pessoas</h2><input id="busca-pessoa" placeholder="Buscar pelo nome…" style="width:100%;padding:7px 9px;border:1px solid var(--linha);border-radius:6px">
+    b.innerHTML = `<h2>Pessoas</h2><input id="busca-pessoa" class="campo-livre" type="search" placeholder="Buscar pelo nome…">
       <div class="rolagem" style="margin-top:8px"><table class="tab"><thead><tr><th>Nome</th><th>Ger.</th><th>Cor</th><th>Lugar</th></tr></thead><tbody id="tab-pessoas"></tbody></table></div>`;
     p.append(b);
     const carregar = async () => {
@@ -493,7 +493,7 @@ async function abaLugares(d) {
     <div class="linha-botoes"><button class="sec" id="lg-conf-arq">Confirmar as que vieram dos meus arquivos</button><button class="sec" id="lg-conf-todas">Confirmar todas as sugeridas</button></div>
     <p class="dica">${conf} de ${E.lugares.length} lugares confirmados. Sugestões vêm dos seus arquivos, da FUNAI, do IBGE e do OpenStreetMap. Para corrigir, escolha outra sugestão ou digite "latitude, longitude".</p>
     <div id="lg-lista"></div>
-    <div class="linha-botoes"><input id="lg-novo" placeholder="Nome de um lugar que falta" style="flex:1;padding:6px 8px;border:1px solid var(--linha);border-radius:6px"><button class="peq" id="lg-add">Adicionar lugar</button></div>`;
+    <div class="linha-botoes"><input id="lg-novo" class="campo-livre" placeholder="Nome de um lugar que falta"><button class="peq" id="lg-add">Adicionar lugar</button></div>`;
   $("#lg-buscar").onclick = () => ocupado(d, async () => {
     aviso("Procurando… (a busca na internet pode levar alguns segundos por lugar)");
     const r = await api("POST", U("/lugares/buscar"), { internet: $("#lg-internet").checked, raio_km: 700 });
@@ -559,7 +559,7 @@ async function abaCores(d) {
 async function abaPessoas(d) {
   const lugares = await api("GET", U("/lugares"));
   d.innerHTML = `<p class="dica">Corrija o lugar de uma pessoa específica (o vínculo manual substitui o da cor).</p>
-    <input id="ps-busca" placeholder="Buscar pessoa pelo nome…" style="width:100%;padding:7px 9px;border:1px solid var(--linha);border-radius:6px">
+    <input id="ps-busca" class="campo-livre" type="search" placeholder="Buscar pessoa pelo nome…">
     <div class="rolagem" style="margin-top:8px"><table class="tab"><thead><tr><th>Pessoa</th><th>Lugar</th><th></th></tr></thead><tbody id="ps-tab"></tbody></table></div>`;
   const opc = (a) => `<option value="">—</option>` + lugares.map((l) => `<option value="${esc(l.id)}" ${l.id === a ? "selected" : ""}>${esc(l.nome)}</option>`).join("");
   const carregar = async () => {
