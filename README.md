@@ -6,9 +6,11 @@
 
 
 
-![Mapa de fluxos entre gerações feito com a genealogia fictícia de exemplo](docs/img/exemplo_mapa_fluxos.png)
+| Deslocamentos entre gerações | Concentração de parentes no território |
+| --- | --- |
+| ![Mapa de fluxos entre gerações](docs/img/exemplo_mapa_fluxos.png) | ![Mapa de calor da concentração de pessoas](docs/img/exemplo_mapa_concentracao.png) |
 
-<sub>Mapa feito com a genealogia **fictícia** que vem junto com o programa. Pessoas e lugares são inventados.</sub>
+<sub>Mapas feitos com a genealogia **fictícia** que vem junto com o programa. Pessoas e lugares são inventados.</sub>
 
 ---
 
@@ -100,7 +102,7 @@ No app do seu banco, escolha PIX, depois "Pagar com chave", e cole a chave. A ch
 
 ## Como citar
 
-> GODOY, Rafael Dias Franco de; GÓES, Paulo Roberto Homem de. **GenoMapa**: mapas a partir de genealogias. Programa de computador. Registro INPI BR 51 2026 011156-0, 2026. Disponível em: <https://github.com/raffaelgodoy/Genomapa-2.0>.
+> GODOY, Rafael Dias Franco de; GÓES, Paulo Roberto Homem de. **GenoMapa**: mapas a partir de genealogias. Programa de computador. Registro INPI BR 51 2026 011156-0, 2026. Disponível em: <https://github.com/raffaelgodoy/Genomapa>.
 
 O arquivo [`CITATION.cff`](CITATION.cff) também permite copiar a citação pelo botão **Cite this repository**, ao lado direito desta página.
 

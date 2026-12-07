@@ -91,6 +91,6 @@ O programa roda localmente. As genealogias não são enviadas a servidores: nas 
 
 ## Como citar
 
-> GODOY, Rafael Dias Franco de; GÓES, Paulo Roberto Homem de. **GenoMapa**: mapas a partir de genealogias. Programa de computador. Registro INPI BR 51 2026 011156-0, 2026. Disponível em: <https://github.com/raffaelgodoy/Genomapa-2.0>.
+> GODOY, Rafael Dias Franco de; GÓES, Paulo Roberto Homem de. **GenoMapa**: mapas a partir de genealogias. Programa de computador. Registro INPI BR 51 2026 011156-0, 2026. Disponível em: <https://github.com/raffaelgodoy/Genomapa>.
 
 Indique também a versão usada, que aparece no topo da tela do programa (por exemplo, v0.2.0).

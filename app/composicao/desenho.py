@@ -111,6 +111,21 @@ def _redondo(v):
     return next(m * e for m in (1, 2, 5, 10) if v <= m * e * 1.001)
 
 
+# Mapa de calor: creme → âmbar → urucum → vinho, com a transparência caindo para as bordas.
+_CORES_CALOR = ["#fff3c4", "#fbc96b", "#f08a3c", "#c43d1d", "#7a1f12"]
+
+
+def _cmap_calor():
+    from matplotlib.colors import LinearSegmentedColormap
+    base = LinearSegmentedColormap.from_list("genomapa_calor", _CORES_CALOR, N=256)
+    cores = base(np.linspace(0, 1, 256))
+    cores[:, 3] = np.clip(np.linspace(0, 1, 256) ** 0.42 * 0.9, 0, 0.9)
+    return LinearSegmentedColormap.from_list("genomapa_calor_alfa", cores, N=256), base
+
+
+_CMAP_CALOR, _CMAP_CALOR_LEGENDA = _cmap_calor()
+
+
 def _escala(ax, x0, x1, y0, y1, sx, km_por_unidade, largura_papel_cm):
     """Escala gráfica e numérica. sx corrige a largura (cosseno da latitude, em graus; 1 em UTM) e
     km_por_unidade converte a unidade do eixo em km (111,32 por grau; 0,001 por metro)."""
@@ -351,14 +366,17 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     if mostrar.get("calor") and len(cont):
         tot = cont.groupby("lugar").pessoas.sum()
         pts = lg.loc[tot.index]
-        gx, gy = np.meshgrid(np.linspace(X0, X1, 450), np.linspace(Y0, Y1, 380))
-        bw = max((X1 - X0) * sx * km_por_unidade / 28, 3) / km_por_unidade
+        gx, gy = np.meshgrid(np.linspace(X0, X1, 640), np.linspace(Y0, Y1, 520))
+        # raio de influência: ~1/14 da largura do mapa, para as manchas vizinhas se fundirem numa superfície contínua
+        bw = max((X1 - X0) * sx * km_por_unidade / 14, 4) / km_por_unidade
         z = np.zeros_like(gx)
         for px, py, n in zip(pts.px, pts.py, tot.values):
             z += n * np.exp(-(((gx - px) * sx) ** 2 + (gy - py) ** 2) / (2 * bw ** 2))
         if z.max() > 0:
-            hm = ax.imshow(np.ma.masked_less(z, z.max() * 0.04), extent=(X0, X1, Y0, Y1), origin="lower",
-                           cmap=ESTILO["calor"], aspect="auto", alpha=0.8, zorder=4, vmin=0, vmax=z.max())
+            zn = (z / z.max()) ** 0.7       # realça os lugares com poucas pessoas sem apagar o pico
+            # a cor fica transparente nas bordas e vai ganhando corpo até o centro: sem "carimbo" recortado
+            hm = ax.imshow(np.ma.masked_less(zn, 0.015), extent=(X0, X1, Y0, Y1), origin="lower",
+                           cmap=_CMAP_CALOR, aspect="auto", zorder=4, vmin=0, vmax=1, interpolation="bilinear")
             ax.set_xlim(x0, x1)
             ax.set_ylim(y0, y1)
 
@@ -464,12 +482,13 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     if hm is not None:
         fig.text(px, yb - 0.005, "Concentração de pessoas", fontsize=8, fontweight="bold", va="top")
         cax = fig.add_axes([px + 0.007, yb - 0.06, 0.19, 0.018])
-        cb = fig.colorbar(hm, cax=cax, orientation="horizontal")
-        zmax = hm.get_clim()[1]
-        st = _redondo(zmax / 4) or 1
-        ticks = list(np.arange(0, zmax + 1e-9, st))
-        cb.set_ticks(ticks)
-        cb.ax.set_xticklabels([f"{v:g}" for v in ticks], fontsize=7)
+        from matplotlib.cm import ScalarMappable
+        from matplotlib.colors import Normalize
+        cb = fig.colorbar(ScalarMappable(Normalize(0, 1), _CMAP_CALOR_LEGENDA), cax=cax, orientation="horizontal")
+        cb.set_ticks([0, 1])
+        rot = cb.ax.set_xticklabels(["menos pessoas", "mais pessoas"], fontsize=7)
+        rot[0].set_ha("left"); rot[1].set_ha("right")
+        cb.ax.tick_params(length=0)
         cb.outline.set_linewidth(0.5)
         yb -= 0.09
     # créditos: ancorados no pé da folha; a localização ocupa o espaço que sobra entre a legenda e os créditos

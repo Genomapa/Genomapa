@@ -1,5 +1,13 @@
 # O que mudou em cada versão
 
+## [Próxima versão]
+
+### Mapa final
+- Mapa de calor novo: manchas suaves que se fundem, cores do creme ao vinho e legenda "menos pessoas / mais pessoas".
+
+### Outros
+- Links atualizados para o novo endereço do repositório: github.com/raffaelgodoy/Genomapa.
+
 ## [0.3.1] - 2026-12-07
 
 ### Correções
