@@ -3,7 +3,8 @@
 ## [Próxima versão]
 
 ### Mapa final
-- Mapa de calor novo: manchas suaves que se fundem, cores do creme ao vinho e legenda "menos pessoas / mais pessoas".
+- Mapa de calor novo: manchas suaves, cores do creme ao vinho e tamanho das manchas que não muda com o zoom.
+- Legenda do mapa de calor à escolha, na etapa Simbologia: "menos pessoas / mais pessoas" ou em números.
 
 ### Outros
 - Links atualizados para o novo endereço do repositório: github.com/raffaelgodoy/Genomapa.

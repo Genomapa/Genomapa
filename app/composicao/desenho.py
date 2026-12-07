@@ -362,20 +362,31 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     px_, py_ = P.xy(lg.lon.to_numpy(float), lg.lat.to_numpy(float))
     lg = lg.assign(px=px_, py=py_)                # posição no sistema do mapa
     hm = None
+    calor_max = 0.0
     # concentração (opcional)
     if mostrar.get("calor") and len(cont):
         tot = cont.groupby("lugar").pessoas.sum()
         pts = lg.loc[tot.index]
         gx, gy = np.meshgrid(np.linspace(X0, X1, 640), np.linspace(Y0, Y1, 520))
-        # raio de influência: ~1/14 da largura do mapa, para as manchas vizinhas se fundirem numa superfície contínua
-        bw = max((X1 - X0) * sx * km_por_unidade / 14, 4) / km_por_unidade
+        # raio de influência: pela distância típica entre lugares vizinhos (não pelo zoom), para a mancha
+        # ter o mesmo tamanho com o mapa mais perto ou mais longe; limitado a 1/14 da largura do mapa
+        larg_km = (X1 - X0) * sx * km_por_unidade
+        xs, ys = pts.px.to_numpy(float) * sx, pts.py.to_numpy(float)
+        if len(xs) > 1:
+            dd = np.hypot(xs[:, None] - xs[None, :], ys[:, None] - ys[None, :]) * km_por_unidade
+            np.fill_diagonal(dd, np.inf)
+            raio_km = 0.25 * float(np.median(dd.min(axis=1)))
+        else:
+            raio_km = larg_km / 20
+        bw = min(max(raio_km, 3), larg_km / 14) / km_por_unidade
         z = np.zeros_like(gx)
         for px, py, n in zip(pts.px, pts.py, tot.values):
             z += n * np.exp(-(((gx - px) * sx) ** 2 + (gy - py) ** 2) / (2 * bw ** 2))
         if z.max() > 0:
+            calor_max = float(z.max())
             zn = (z / z.max()) ** 0.7       # realça os lugares com poucas pessoas sem apagar o pico
             # a cor fica transparente nas bordas e vai ganhando corpo até o centro: sem "carimbo" recortado
-            hm = ax.imshow(np.ma.masked_less(zn, 0.015), extent=(X0, X1, Y0, Y1), origin="lower",
+            hm = ax.imshow(np.ma.masked_less(zn, 0.002), extent=(X0, X1, Y0, Y1), origin="lower",
                            cmap=_CMAP_CALOR, aspect="auto", zorder=4, vmin=0, vmax=1, interpolation="bilinear")
             ax.set_xlim(x0, x1)
             ax.set_ylim(y0, y1)
@@ -483,11 +494,21 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
         fig.text(px, yb - 0.005, "Concentração de pessoas", fontsize=8, fontweight="bold", va="top")
         cax = fig.add_axes([px + 0.007, yb - 0.06, 0.19, 0.018])
         from matplotlib.cm import ScalarMappable
-        from matplotlib.colors import Normalize
-        cb = fig.colorbar(ScalarMappable(Normalize(0, 1), _CMAP_CALOR_LEGENDA), cax=cax, orientation="horizontal")
-        cb.set_ticks([0, 1])
-        rot = cb.ax.set_xticklabels(["menos pessoas", "mais pessoas"], fontsize=7)
-        rot[0].set_ha("left"); rot[1].set_ha("right")
+        from matplotlib.colors import Normalize, PowerNorm
+        if mostrar.get("calor_legenda") == "numero":
+            # mesma curva de cor do mapa (expoente 0,7), com a escala em pessoas
+            cb = fig.colorbar(ScalarMappable(PowerNorm(0.7, 0, calor_max), _CMAP_CALOR_LEGENDA), cax=cax,
+                              orientation="horizontal")
+            from matplotlib.ticker import MaxNLocator
+            ticks = [v for v in MaxNLocator(nbins=5, integer=True).tick_values(0, calor_max) if 0 <= v <= calor_max]
+            cb.set_ticks(ticks)
+            cb.ax.set_xticklabels([f"{v:g}" for v in ticks], fontsize=7)
+            cb.ax.set_xlabel("pessoas", fontsize=6.5, labelpad=2)
+        else:
+            cb = fig.colorbar(ScalarMappable(Normalize(0, 1), _CMAP_CALOR_LEGENDA), cax=cax, orientation="horizontal")
+            cb.set_ticks([0, 1])
+            rot = cb.ax.set_xticklabels(["menos pessoas", "mais pessoas"], fontsize=7)
+            rot[0].set_ha("left"); rot[1].set_ha("right")
         cb.ax.tick_params(length=0)
         cb.outline.set_linewidth(0.5)
         yb -= 0.09

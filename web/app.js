@@ -1064,6 +1064,9 @@ TELAS.simbologia = async (p) => {
     <label class="check"><input type="checkbox" data-m="pontos" ${m.pontos ? "checked" : ""}> Lugares das pessoas (pontos na cor da genealogia)</label>
     <label class="check"><input type="checkbox" data-m="fluxos" ${m.fluxos ? "checked" : ""}> Fluxos entre gerações (pais → filhos)</label>
     <label class="check"><input type="checkbox" data-m="calor" ${m.calor ? "checked" : ""}> Concentração de pessoas (mapa de calor)</label>
+    <label class="campo sub-opcao">Legenda do mapa de calor<select data-ms="calor_legenda">
+      ${[["texto", "Menos pessoas → mais pessoas"], ["numero", "Números (quantidade de pessoas)"]]
+        .map(([k, n]) => `<option value="${k}" ${k === (m.calor_legenda || "texto") ? "selected" : ""}>${n}</option>`).join("")}</select></label>
     <label class="check"><input type="checkbox" data-m="nomes" ${m.nomes ? "checked" : ""}> Nomes dos lugares</label>
     <label class="check"><input type="checkbox" data-m="municipios" ${m.municipios ? "checked" : ""}> Limites municipais (IBGE)</label>
     <label class="check"><input type="checkbox" data-m="so_confirmadas" ${m.so_confirmadas ? "checked" : ""}> Usar só associações confirmadas</label>
@@ -1081,6 +1084,10 @@ TELAS.simbologia = async (p) => {
     gdiv.append(r);
   }
   if (!(E.projeto.genealogias || []).length) gdiv.innerHTML = `<div class="vazio">Nenhuma genealogia.</div>`;
+  $$("select[data-ms]", p).forEach((c) => (c.onchange = async () => {
+    await api("PATCH", U("/composicao"), { mostrar: { [c.dataset.ms]: c.value } });
+    aviso("Legenda do mapa de calor salva. Ela aparece na prévia da Composição.");
+  }));
   $$("input[data-m]", p).forEach((c) => (c.onchange = async () => {
     await api("PATCH", U("/composicao"), { mostrar: { [c.dataset.m]: c.checked } });
     if (c.dataset.m === "municipios") carregarLimites(); else atualizarLugaresMapa();
