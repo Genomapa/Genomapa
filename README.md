@@ -37,7 +37,7 @@ A pasta [`exemplo/`](exemplo) traz uma **genealogia fictícia**: 27 pessoas, 7 f
 1. **Projeto:** crie um projeto chamado "Teste".
 2. **Genealogia:** envie `exemplo/Genealogia_Exemplo_Ficticia.xml`.
 3. **Dados geográficos:** envie `exemplo/lugares_exemplo.kml`, que tem a posição dos 6 lugares.
-4. **Associações:** clique em **Procurar coordenadas** e depois em **Confirmar as que vieram dos meus arquivos**.
+4. **Associações:** clique em **Procurar coordenadas** e depois em **Confirmar 6 que vieram dos seus arquivos**.
 5. **Composição:** clique em **Salvar e ver prévia**. O mapa está pronto.
 6. **Exportação:** baixe em PNG, PDF ou SVG.
 
@@ -53,20 +53,23 @@ No GenoPro, muitos pesquisadores marcam **o lugar de cada pessoa pela cor do íc
 2. **localiza cada lugar** no mapa, usando os seus arquivos KMZ/KML, as bases da FUNAI e do IBGE e o OpenStreetMap. Nada entra no mapa sem a sua conferência;
 3. **traça os fluxos** do lugar dos pais ao lugar dos filhos, com a espessura proporcional ao número de pessoas;
 4. **calcula a concentração** de pessoas no território (mapa de calor);
-5. **monta a folha do mapa**, com título, legenda, escala, norte, localização e fontes, e exporta tudo.
+5. **monta a folha do mapa**, com título, legenda, escala, norte, localização e fontes, e exporta tudo. O sistema de coordenadas é escolhido sozinho: SIRGAS 2000 em graus ou, em mapas locais, SIRGAS 2000 / UTM.
+
+Você também pode trazer, com um clique, **camadas de referência** oficiais para a região do seu mapa: Terras Indígenas (FUNAI), Unidades de Conservação (MMA), hidrelétricas e reservatórios (ANEEL) e processos minerários (ANM). E pode colorir qualquer camada pelos valores de um campo, por exemplo a fase de cada terra indígena.
 
 A explicação completa, para citar e escrever a metodologia de um trabalho, está em **[Metodologia](docs/METODOLOGIA.md)**.
 
 | Telas do programa | |
 | --- | --- |
-| ![Associações: conferência dos lugares](docs/img/tela_associacoes.png) | ![Composição: prévia da folha](docs/img/tela_composicao.png) |
+| ![Genealogia: pessoas por geração](docs/img/tela_genealogia.png) | ![Associações: conferência dos lugares](docs/img/tela_associacoes.png) |
+| ![Simbologia: cores e o que aparece no mapa](docs/img/tela_simbologia.png) | ![Composição: prévia da folha](docs/img/tela_composicao.png) |
 
 ---
 
 ## Seus dados ficam com você
 
 - O GenoMapa **roda no seu computador**. As genealogias **não são enviadas** para nenhum servidor.
-- A internet só é usada para buscar coordenadas pelo **nome** dos lugares, baixar uma vez os limites do IBGE e carregar o mapa de fundo. Nenhum nome de pessoa sai do computador.
+- A internet só é usada para buscar coordenadas pelo **nome** dos lugares, baixar uma vez os limites do IBGE, baixar as camadas de referência que você pedir e carregar o mapa de fundo. Nenhum nome de pessoa sai do computador.
 - Os projetos ficam na pasta `GenoMapa/projetos`, dentro da sua pasta pessoal. Cada projeto tem um `projeto.gpkg`, que também abre no QGIS.
 - **Não publique genealogias reais aqui**, nem em comentários nem em relatos de erro. Use a genealogia de exemplo para mostrar um problema.
 
@@ -76,7 +79,7 @@ A explicação completa, para citar e escrever a metodologia de um trabalho, est
 
 Quando sai uma versão nova, o próprio GenoMapa mostra um aviso no topo da tela com o link para baixar. Também dá para receber um e-mail a cada versão: clique em **Watch → Custom → Releases**, no alto desta página (precisa de conta no GitHub, que é gratuita).
 
-**Para atualizar:** feche o GenoMapa, baixe a versão nova e use-a no lugar da antiga. **Seus projetos não se perdem**, porque ficam em outra pasta. O que mudou em cada versão está no [CHANGELOG](CHANGELOG.md).
+**Para atualizar:** feche o GenoMapa, baixe a versão nova e use-a no lugar da antiga. **Seus projetos não se perdem**, porque ficam em outra pasta. O passo a passo está no [Guia de uso](docs/GUIA.md#atualizar-o-genomapa), e o que mudou em cada versão está no [CHANGELOG](CHANGELOG.md).
 
 ---
 
