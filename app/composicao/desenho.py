@@ -32,7 +32,8 @@ from ..geo import sistema  # noqa: E402
 from ..simbologia import atributo as AT  # noqa: E402
 from .layout import FOLHAS, LAYOUT_PADRAO, montar_fontes, sugerir_titulo  # noqa: E402
 
-ESTILO = dict(mar="#b9d9ec", brasil="#fbfbf8", vizinhos="#ececec", estados="#5f5f5f", municipios="#c9c9c9",
+TRACO_PONTO = (0, (7, 2, 1.5, 2))
+ESTILO = dict(fronteira="#2b2b2b", mar="#b9d9ec", brasil="#fbfbf8", vizinhos="#ececec", estados="#5f5f5f", municipios="#c9c9c9",
               calor="YlOrRd")
 HALO = [pe.withStroke(linewidth=3, foreground="white")]
 num = lambda n: f"{n:,}".replace(",", ".")
@@ -312,10 +313,6 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
         no_mapa(viz).plot(ax=ax, color=ESTILO["vizinhos"], edgecolor="none", zorder=1)
         if br is not None:
             no_mapa(br).plot(ax=ax, color=ESTILO["brasil"], edgecolor="none", zorder=1.1)
-            fora = viz.boundary.difference(br.geometry.iat[0].buffer(0.03))   # só as fronteiras entre vizinhos
-            fora = gpd.GeoDataFrame(geometry=fora[~fora.is_empty], crs=viz.crs)
-            if len(fora):
-                no_mapa(fora).plot(ax=ax, color="#9a9a9a", lw=0.6, zorder=1.15)
         elif col:
             no_mapa(pz[pz[col] == "Brazil"]).plot(ax=ax, color=ESTILO["brasil"], edgecolor="#8a8a8a", lw=0.6, zorder=1.1)
     leg_ref = []
@@ -325,8 +322,22 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
             no_mapa(mun[mun.intersects(caixa)]).boundary.plot(ax=ax, color=cor_mun, lw=0.35, zorder=2.2)
             leg_ref.append(Line2D([], [], color=ESTILO["municipios"], lw=0.8, label="Limite municipal"))
     if uf is not None:
-        no_mapa(uf).boundary.plot(ax=ax, color=cor_uf, lw=1.0, zorder=2.9)
-        leg_ref.append(Line2D([], [], color=ESTILO["estados"], lw=1.2, label="Limite estadual"))
+        internos = bases.estados_internos()
+        linhas_uf = internos[internos.intersects(caixa_larga)] if internos is not None else None
+        if linhas_uf is not None and len(linhas_uf):
+            no_mapa(linhas_uf).plot(ax=ax, color=cor_uf, lw=1.0, zorder=2.9)
+            leg_ref.append(Line2D([], [], color=ESTILO["estados"], lw=1.2, label="Limite estadual"))
+    # limite internacional em qualquer fundo: traço e ponto, mais forte que o estadual, com halo claro
+    fr = bases.fronteiras()
+    if fr is not None:
+        fr = fr[fr.intersects(caixa)]
+        if len(fr):
+            cor_fr = "#ffffff" if escuro else ESTILO["fronteira"]
+            no_mapa(fr).plot(ax=ax, color=cor_fr, lw=1.5, ls=TRACO_PONTO, zorder=3.0,
+                             path_effects=[pe.withStroke(linewidth=3.2, foreground="white" if not escuro else "#333")])
+            leg_ref.insert(0, Line2D([], [], color=ESTILO["fronteira"], lw=1.5, ls=TRACO_PONTO, label="Limite internacional"))
+    ordem_lim = {"Limite internacional": 0, "Limite estadual": 1, "Limite municipal": 2}
+    leg_ref.sort(key=lambda h: ordem_lim.get(h.get_label(), 9))      # do limite mais forte ao mais fraco
     itens_cam, grupos_cam = _desenhar_camadas(ax, d["camadas"], caixa, P)
     leg_ref += itens_cam
     ax.set_xlim(X0, X1)
