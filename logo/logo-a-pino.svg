@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256" role="img" aria-labelledby="t">
+  <title id="t">GenoMapa</title>
+  <defs>
+    <path id="pino" d="M32 61C32 61 9.5 42 9.5 25.5a22.5 22.5 0 0 1 45 0C54.5 42 32 61 32 61z"/>
+    <clipPath id="direita"><rect x="32" y="0" width="32" height="64"/></clipPath>
+  </defs>
+  <use href="#pino" fill="#0f6e66"/>
+  <use href="#pino" fill="#0b5a53" clip-path="url(#direita)"/>
+  <g fill="#fff">
+    <rect x="16.5" y="14.5" width="10.5" height="10.5" rx="1.6"/>
+    <circle cx="42.25" cy="19.75" r="5.9"/>
+  </g>
+  <path d="M27 19.75h9.4M31.75 19.75v8.6" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+  <circle cx="31.75" cy="34.6" r="5.4" fill="#ef8a4c" stroke="#fff" stroke-width="2.4"/>
+</svg>

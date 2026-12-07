@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256" role="img" aria-labelledby="t">
+  <title id="t">GenoMapa</title>
+  <!-- território (círculo), um rio e o caminho de três gerações, de um lugar a outro -->
+  <circle cx="32" cy="32" r="29" fill="#0f6e66"/>
+  <path d="M4.5 43.5c7-2.5 11 2.5 17.5 1.5s8-5.5 13-5" fill="none" stroke="#4f9a90" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M19 20c8 0 13 4.5 13 11.5S38 44 45.5 44" fill="none" stroke="#f5f1e8" stroke-width="3" stroke-linecap="round"/>
+  <rect x="11.5" y="13" width="14" height="14" rx="2.2" fill="#f5f1e8"/>
+  <circle cx="32" cy="31.5" r="6.4" fill="#f5f1e8"/>
+  <circle cx="46" cy="44.5" r="7.4" fill="#d9542b" stroke="#f5f1e8" stroke-width="2.8"/>
+</svg>

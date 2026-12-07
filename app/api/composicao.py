@@ -28,6 +28,7 @@ class Composicao(BaseModel):
     observacoes: str | None = None
     folha: str | None = None
     fundo: str | None = None
+    sistema: str | None = None              # auto, geo ou utm
     mostrar: dict | None = None
 
 
@@ -102,7 +103,8 @@ def previa(pid: str):
         res = desenhar(p, base, ("png",), dpi=110)
     from urllib.parse import quote
     return FileResponse(res["arquivos"]["png"], media_type="image/png",
-                        headers={"Cache-Control": "no-store", "X-Avisos": quote(" | ".join(res["avisos"]))})
+                        headers={"Cache-Control": "no-store", "X-Avisos": quote(" | ".join(res["avisos"])),
+                                 "X-Sistema": quote(res["sistema"]["motivo"])})
 
 
 @r.post("/exportar")
@@ -135,12 +137,15 @@ def limites(pid: str):
         g = pz[pz.intersects(_box(-95, -60, -25, 15))][[col, "geometry"]].rename(columns={col: "nome"}) if col else None
         if g is not None:
             g["brasil"] = g.nome == "Brazil"
+            br = bases.brasil()
+            if br is not None:     # o Brasil do IBGE, que casa com estados e municípios
+                g.loc[g.brasil, "geometry"] = br.geometry.iat[0].simplify(0.02)
             g["geometry"] = g.geometry.simplify(0.02)
             out["paises"] = _json.loads(g[["brasil", "geometry"]].to_crs("EPSG:4326").to_json())
     uf = bases.estados()
     if uf is not None:
         out["estados"] = _json.loads(uf[["geometry"]].assign(geometry=uf.geometry.simplify(0.005)).to_crs("EPSG:4326").to_json())
-    if p.meta["composicao"]["mostrar"].get("municipios", True):
+    if p.meta["composicao"]["mostrar"].get("municipios", False):
         mun = bases.municipios(bases.siglas_na_area(caixa))
         if mun is not None:
             m = mun[mun.intersects(caixa)][["geometry"]]

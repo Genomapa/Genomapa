@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256" role="img" aria-labelledby="t">
+  <title id="t">GenoMapa</title>
+  <!-- a letra G desenhada como a curva de um rio, com o lugar marcado onde ela termina -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#0f6e66"/>
+  <path d="M46 19.5A17 17 0 1 0 49 37H34" fill="none" stroke="#f5f1e8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="33.5" cy="37" r="6.2" fill="#c43d1d" stroke="#f5f1e8" stroke-width="2.6"/>
+</svg>

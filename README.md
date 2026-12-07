@@ -85,6 +85,14 @@ Quando sai uma versão nova, o próprio GenoMapa mostra um aviso no topo da tela
 - 💬 **[Ideias e dúvidas](../../discussions):** sugestões, perguntas, exemplos de uso. Não precisa saber nada de programação.
 - 🐞 **[Relatar um erro](../../issues/new/choose):** algo não funcionou? Conte o que fez e o que aconteceu. Um print ajuda muito.
 
+## Apoie o GenoMapa
+
+O GenoMapa é gratuito e de código aberto. Se ele ajuda na sua pesquisa, você pode contribuir com qualquer valor por **PIX**. O apoio ajuda a manter o programa e a fazer melhorias.
+
+**Chave PIX (aleatória):** `3529c28a-66cc-442b-abf9-ab96c2ed0e1e`
+
+No app do seu banco, escolha PIX, depois "Pagar com chave", e cole a chave. A chave também aparece no próprio GenoMapa, no link **Apoiar**, no alto da tela.
+
 ---
 
 ## Como citar

@@ -62,5 +62,12 @@ def alterar(pid: str, d: DadosProjeto):
 @r.delete("/projetos/{pid}")
 def excluir(pid: str):
     projeto(pid)
-    A.excluir(pid)
-    return dict(ok=True)
+    return dict(ok=True, lixeira=A.excluir(pid))
+
+
+@r.post("/lixeira/{nome}/restaurar")
+def restaurar(nome: str):
+    try:
+        return dict(id=A.restaurar(nome))
+    except KeyError:
+        raise HTTPException(404, "Esse projeto não está mais na lixeira.")

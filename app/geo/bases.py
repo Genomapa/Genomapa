@@ -18,7 +18,9 @@ IBGE = "https://servicodados.ibge.gov.br/api/v3/malhas"
 GEOJSON_IBGE = {"formato": "application/vnd.geo+json", "qualidade": "intermediaria"}   # requests codifica o "+"
 
 FONTES = {
+    # escala 1:10 milhões: os vizinhos encostam bem melhor nos limites do IBGE que a de 1:50 milhões
     "paises_natural_earth": [
+        ("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson", None),
         ("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson", None)],
     "estados_ibge": [
         (f"{IBGE}/paises/BR", {**GEOJSON_IBGE, "intrarregiao": "UF"}),
@@ -77,7 +79,16 @@ def _baixar(nome: str, fontes, descricao: str) -> gpd.GeoDataFrame | None:
 
 
 def paises():
-    return _baixar("paises_natural_earth", FONTES["paises_natural_earth"], "o contorno dos países (Natural Earth)")
+    return _baixar("paises_ne_10m", FONTES["paises_natural_earth"], "o contorno dos países (Natural Earth)")
+
+
+def brasil():
+    """Contorno do Brasil feito com os estados do IBGE: casa exatamente com os limites estaduais e municipais
+    (o contorno do Natural Earth é mais grosseiro e não coincide com eles)."""
+    if "brasil_ibge" not in _mem:
+        uf = estados()
+        _mem["brasil_ibge"] = None if uf is None else gpd.GeoDataFrame(geometry=[uf.geometry.union_all()], crs=uf.crs)
+    return _mem["brasil_ibge"]
 
 
 def estados():

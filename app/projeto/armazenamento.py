@@ -37,8 +37,8 @@ FEICOES = ["id", "camada", "arquivo", "nome", "tipo", "atributos", "cor_ponto", 
 
 COMPOSICAO_PADRAO = dict(
     titulo="", subtitulo="", periodo="", regiao="", autor="", ano=dt.date.today().year, colaboracao="",
-    fontes_extra="", observacoes="", folha="A4 paisagem", fundo="simples",
-    mostrar=dict(pontos=True, fluxos=True, calor=False, nomes=True, municipios=True, so_confirmadas=False),
+    fontes_extra="", observacoes="", folha="A4 paisagem", fundo="simples", sistema="auto",
+    mostrar=dict(pontos=True, fluxos=True, calor=False, nomes=True, municipios=False, so_confirmadas=False),
 )
 
 
@@ -206,7 +206,29 @@ def abrir(pid: str) -> Projeto:
         return _abertos[pid]
 
 
-def excluir(pid: str):
+LIXEIRA = ".lixeira"   # projetos apagados ficam aqui e podem ser recuperados
+
+
+def excluir(pid: str) -> str:
+    """Move o projeto para a lixeira (dentro da pasta de projetos) e devolve o nome que ele recebeu lá."""
     with _trava:
         _abertos.pop(pid, None)
-        shutil.rmtree(os.path.join(PASTA_PROJETOS, pid))
+        destino = os.path.join(PASTA_PROJETOS, LIXEIRA)
+        os.makedirs(destino, exist_ok=True)
+        nome = f"{pid}--{dt.datetime.now().strftime('%Y%m%d-%H%M%S')}"
+        shutil.move(os.path.join(PASTA_PROJETOS, pid), os.path.join(destino, nome))
+        return nome
+
+
+def restaurar(nome: str) -> str:
+    """Traz de volta um projeto da lixeira. Se já existir outro com o mesmo id, usa um id novo."""
+    with _trava:
+        origem = os.path.join(PASTA_PROJETOS, LIXEIRA, os.path.basename(nome))
+        if not os.path.exists(os.path.join(origem, "projeto.json")):
+            raise KeyError(nome)
+        pid = base = os.path.basename(nome).split("--")[0]
+        n = 2
+        while os.path.exists(os.path.join(PASTA_PROJETOS, pid)):
+            pid, n = f"{base}-{n}", n + 1
+        shutil.move(origem, os.path.join(PASTA_PROJETOS, pid))
+        return pid
