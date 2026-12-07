@@ -1,6 +1,6 @@
 # O que mudou em cada versão
 
-## [Próxima versão]
+## [0.3.2] - 2026-12-07
 
 ### Mapa final
 - Mapa de calor novo: manchas suaves, cores do creme ao vinho e tamanho das manchas que não muda com o zoom.
