@@ -1,3 +1,5 @@
+<img src="web/logo.svg" alt="" width="72" align="left">
+
 # GenoMapa
 
 **Mapas a partir de genealogias.** O GenoMapa lê as árvores que você já faz no **GenoPro**, descobre onde cada pessoa vivia e desenha mapas prontos para relatório e artigo. Os mapas mostram os **deslocamentos entre gerações** e a **concentração de parentes no território**.

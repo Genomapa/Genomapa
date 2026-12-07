@@ -277,16 +277,16 @@ const ETAPAS = [
   ["composicao", "Composição"], ["exportacao", "Exportação"],
 ];
 function desenharEtapas() {
+  const atual = ETAPAS.findIndex(([id]) => id === E.etapa);
   $("#etapas").innerHTML = ETAPAS.map(([id, nome], i) =>
-    `<button data-e="${id}" title="${nome}" class="${E.etapa === id ? "atual" : ""}" ${!E.pid && id !== "projeto" ? "disabled" : ""}><span class="n">${i + 1}</span><span class="nome">${nome}</span></button>`).join("");
+    `<button data-e="${id}" title="${nome}" class="${i === atual ? "atual" : i < atual && E.pid ? "feita" : ""}"${!E.pid && id !== "projeto" ? "disabled" : ""}><span class="n">${i + 1}</span><span class="nome">${nome}</span></button>`).join("");
   $$("#etapas button").forEach((b) => b.addEventListener("click", () => irPara(b.dataset.e)));
   $("#projeto-atual").textContent = E.projeto ? E.projeto.nome : "";
 }
 function rodape(proxima) {
   const i = ETAPAS.findIndex(([id]) => id === E.etapa);
   const d = document.createElement("div");
-  d.className = "linha-botoes";
-  d.style.marginTop = "26px";
+  d.className = "linha-botoes rodape";
   if (i > 0) { const b = document.createElement("button"); b.className = "sec"; b.textContent = "← Voltar"; b.onclick = () => irPara(ETAPAS[i - 1][0]); d.append(b); }
   if (i < ETAPAS.length - 1) { const b = document.createElement("button"); b.className = "pri"; b.textContent = proxima || `Avançar: ${ETAPAS[i + 1][1]} →`; b.onclick = () => irPara(ETAPAS[i + 1][0]); d.append(b); }
   return d;
