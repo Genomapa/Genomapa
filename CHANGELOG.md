@@ -1,5 +1,23 @@
 # O que mudou em cada versão
 
+## [0.3.0] - 2026-12-07
+
+### Novidades
+- **Visual novo:** cores urucum, jenipapo e tabatinga, logo nova e telas mais claras.
+- **Associações mais fáceis:** abas para lugares, cores, pessoas e terras; barra de progresso; escolha de feições direto no mapa; "Desfazer" depois de confirmar.
+- **Apagar projetos:** o projeto vai para uma lixeira e pode ser recuperado na hora.
+- **Cores das camadas (KMZ, KML, shapefile):** uma cor só ou "Colorir por" um campo do arquivo, com uma cor para cada valor e legenda no mapa final.
+- **Camadas de referência com um clique:** Terras Indígenas (FUNAI), Unidades de Conservação (MMA), hidrelétricas e reservatórios (ANEEL) e processos minerários (ANM), baixadas só para a área do seu mapa.
+- **Sistema de coordenadas automático:** SIRGAS 2000 em graus, ou SIRGAS 2000 / UTM em mapas locais que cabem num fuso; dá para escolher na etapa Composição.
+- **Gráfico de pessoas por geração** mostra quem já tem lugar no mapa e quem ainda falta.
+- **Apoie o GenoMapa:** link "Apoiar" no topo, com a chave PIX.
+
+### Mapa final
+- Norte em forma de flecha, legenda alinhada e dividida em grupos, escala mais legível e enquadramento com mais folga.
+- Limite internacional em traço e ponto; contorno do Brasil do IBGE, que casa com estados e municípios; oceano em azul.
+- Novo fundo "Águas e relevo (sem rótulos)".
+- Limites municipais desligados por padrão nos projetos novos (dá para ligar na etapa Simbologia).
+
 ## [0.2.0] - 2026-12-07
 
 ### Novidades
