@@ -1,0 +1,863 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenoPro>
+<Software>GenoPro
+  <Name>GenoPro - exemplo fictício para demonstração do GenoMapa</Name>
+  <Version>3.1.0.1</Version>
+</Software>
+<Date>03 Nov 2026</Date>
+<Global>
+  <Name>
+    <Display Format="%F %L" Lines="2" />
+  </Name>
+  <Display>
+    <Colors>
+      <Gender Symbol="#000000" Text="#000000" Fill="#FFFFFF">
+        <Fill>
+          <Top Left="#FF0000" Right="#FF0000" />
+          <Bottom Left="#FF0000" Right="#FF0000" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <ActiveGenoMap>GenoMap1</ActiveGenoMap>
+</Global>
+<GenoMaps>
+<GenoMap Name="GenoMap1" />
+</GenoMaps>
+<Individuals>
+<Individual ID="ind00001">
+  <Name>Ernesto Fág
+    <Display>Ernesto Fág</Display>
+    <First>Ernesto</First>
+    <Last>Fág</Last>
+  </Name>
+  <Position>0,1400</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="9">
+          <Top Left="#00FFFF" />
+          <Bottom Right="#00FFFF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1921</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00002">
+  <Name>Luzia Mré
+    <Display>Luzia Mré</Display>
+    <First>Luzia</First>
+    <Last>Mré</Last>
+  </Name>
+  <Position>300,1400</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="15">
+          <Top Left="#00FFFF" Right="#00FFFF" />
+          <Bottom Left="#00FFFF" Right="#00FFFF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>1926</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00003">
+  <Name>Sebastião Kanhru
+    <Display>Sebastião Kanhru</Display>
+    <First>Sebastião</First>
+    <Last>Kanhru</Last>
+  </Name>
+  <Position>2400,1400</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="9">
+          <Top Left="#FF0000" />
+          <Bottom Right="#FF0000" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1923</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00004">
+  <Name>Rosa Goj
+    <Display>Rosa Goj</Display>
+    <First>Rosa</First>
+    <Last>Goj</Last>
+  </Name>
+  <Position>2700,1400</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="15">
+          <Top Left="#0000FF" Right="#0000FF" />
+          <Bottom Left="#0000FF" Right="#0000FF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>1928</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00005">
+  <Name>Antônia Fág
+    <Display>Antônia Fág</Display>
+    <First>Antônia</First>
+    <Last>Fág</Last>
+  </Name>
+  <Position>-600,950</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="9">
+          <Top Left="#00FFFF" />
+          <Bottom Right="#00FFFF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>1946</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00006">
+  <Name>Cleusa Vẽnh
+    <Display>Cleusa Vẽnh</Display>
+    <First>Cleusa</First>
+    <Last>Vẽnh</Last>
+  </Name>
+  <Position>-300,950</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="15">
+          <Top Left="#800000" Right="#800000" />
+          <Bottom Left="#800000" Right="#800000" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>1951</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00007">
+  <Name>Osmar Fág
+    <Display>Osmar Fág</Display>
+    <First>Osmar</First>
+    <Last>Fág</Last>
+  </Name>
+  <Position>0,950</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="15">
+          <Top Left="#00FFFF" Right="#00FFFF" />
+          <Bottom Left="#00FFFF" Right="#00FFFF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1948</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00008">
+  <Name>Valdir Fág
+    <Display>Valdir Fág</Display>
+    <First>Valdir</First>
+    <Last>Fág</Last>
+  </Name>
+  <Position>400,950</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="9">
+          <Top Left="#FFFF00" />
+          <Bottom Right="#FFFF00" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1950</Date>
+    <Place>place00002</Place>
+  </Birth>
+</Individual>
+<Individual ID="ind00009">
+  <Name>Marli Kanhru
+    <Display>Marli Kanhru</Display>
+    <First>Marli</First>
+    <Last>Kanhru</Last>
+  </Name>
+  <Position>700,950</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="9">
+          <Top Left="#FF0000" />
+          <Bottom Right="#FF0000" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>1953</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00010">
+  <Name>Jandira Fág
+    <Display>Jandira Fág</Display>
+    <First>Jandira</First>
+    <Last>Fág</Last>
+  </Name>
+  <Position>1300,950</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="9">
+          <Top Left="#00FFFF" />
+          <Bottom Right="#00FFFF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>1955</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00011">
+  <Name>Adão Kanhru
+    <Display>Adão Kanhru</Display>
+    <First>Adão</First>
+    <Last>Kanhru</Last>
+  </Name>
+  <Position>1600,950</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="9">
+          <Top Left="#00FFFF" />
+          <Bottom Right="#00FFFF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1952</Date>
+    <Place>place00001</Place>
+  </Birth>
+</Individual>
+<Individual ID="ind00012">
+  <Name>Neusa Kanhru
+    <Display>Neusa Kanhru</Display>
+    <First>Neusa</First>
+    <Last>Kanhru</Last>
+  </Name>
+  <Position>2600,950</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="15">
+          <Top Left="#0000FF" Right="#0000FF" />
+          <Bottom Left="#0000FF" Right="#0000FF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>1957</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00013">
+  <Name>Elias Fág
+    <Display>Elias Fág</Display>
+    <First>Elias</First>
+    <Last>Fág</Last>
+  </Name>
+  <Position>-700,500</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="15">
+          <Top Left="#00FFFF" Right="#00FFFF" />
+          <Bottom Left="#00FFFF" Right="#00FFFF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1972</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00014">
+  <Name>Sônia Fág
+    <Display>Sônia Fág</Display>
+    <First>Sônia</First>
+    <Last>Fág</Last>
+  </Name>
+  <Position>-400,500</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="15">
+          <Top Left="#800000" Right="#800000" />
+          <Bottom Left="#800000" Right="#800000" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>1975</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00015">
+  <Name>Moacir Fág
+    <Display>Moacir Fág</Display>
+    <First>Moacir</First>
+    <Last>Fág</Last>
+  </Name>
+  <Position>-100,500</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="0" />
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1978</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00016">
+  <Name>Leandro Fág
+    <Display>Leandro Fág</Display>
+    <First>Leandro</First>
+    <Last>Fág</Last>
+  </Name>
+  <Position>250,500</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="15">
+          <Top Left="#800000" Right="#800000" />
+          <Bottom Left="#800000" Right="#800000" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1974</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00017">
+  <Name>Daiane Fág
+    <Display>Daiane Fág</Display>
+    <First>Daiane</First>
+    <Last>Fág</Last>
+  </Name>
+  <Position>550,500</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="9">
+          <Top Left="#00FFFF" />
+          <Bottom Right="#00FFFF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>1977</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00018">
+  <Name>Cristiano Fág
+    <Display>Cristiano Fág</Display>
+    <First>Cristiano</First>
+    <Last>Fág</Last>
+  </Name>
+  <Position>950,500</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="9">
+          <Top Left="#FFFF00" />
+          <Bottom Right="#FFFF00" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1976</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00019">
+  <Name>Lurdes Kosa
+    <Display>Lurdes Kosa</Display>
+    <First>Lurdes</First>
+    <Last>Kosa</Last>
+  </Name>
+  <Position>1250,500</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="9">
+          <Top Left="#FFFF00" />
+          <Bottom Right="#FFFF00" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>1979</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00020">
+  <Name>Juliano Kanhru
+    <Display>Juliano Kanhru</Display>
+    <First>Juliano</First>
+    <Last>Kanhru</Last>
+  </Name>
+  <Position>1500,500</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="9">
+          <Top Left="#FF0000" />
+          <Bottom Right="#FF0000" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1978</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00021">
+  <Name>Rosane Kanhru
+    <Display>Rosane Kanhru</Display>
+    <First>Rosane</First>
+    <Last>Kanhru</Last>
+  </Name>
+  <Position>1850,500</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="9">
+          <Top Left="#00FFFF" />
+          <Bottom Right="#00FFFF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>1980</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00022">
+  <Name>Paulo Nĩvo
+    <Display>Paulo Nĩvo</Display>
+    <First>Paulo</First>
+    <Last>Nĩvo</Last>
+  </Name>
+  <Position>2150,500</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="15">
+          <Top Left="#0000FF" Right="#0000FF" />
+          <Bottom Left="#0000FF" Right="#0000FF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>1977</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00023">
+  <Name>Kauã Fág
+    <Display>Kauã Fág</Display>
+    <First>Kauã</First>
+    <Last>Fág</Last>
+  </Name>
+  <Position>950,50</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="9">
+          <Top Left="#FFFF00" />
+          <Bottom Right="#FFFF00" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>2003</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00024">
+  <Name>Yasmin Fág
+    <Display>Yasmin Fág</Display>
+    <First>Yasmin</First>
+    <Last>Fág</Last>
+  </Name>
+  <Position>1250,50</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="9">
+          <Top Left="#00FFFF" />
+          <Bottom Right="#00FFFF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>2006</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00025">
+  <Name>Pietro Nĩvo
+    <Display>Pietro Nĩvo</Display>
+    <First>Pietro</First>
+    <Last>Nĩvo</Last>
+  </Name>
+  <Position>1850,50</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="15">
+          <Top Left="#0000FF" Right="#0000FF" />
+          <Bottom Left="#0000FF" Right="#0000FF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+  <Birth>
+    <Date>2004</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00026">
+  <Name>Ana Nĩvo
+    <Display>Ana Nĩvo</Display>
+    <First>Ana</First>
+    <Last>Nĩvo</Last>
+  </Name>
+  <Position>2150,50</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="15">
+          <Top Left="#0000FF" Right="#0000FF" />
+          <Bottom Left="#0000FF" Right="#0000FF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>2008</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00027">
+  <Name>Tainá Kanhru
+    <Display>Tainá Kanhru</Display>
+    <First>Tainá</First>
+    <Last>Kanhru</Last>
+  </Name>
+  <Position>2450,500</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="15">
+          <Top Left="#C0C0C0" Right="#C0C0C0" />
+          <Bottom Left="#C0C0C0" Right="#C0C0C0" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>F</Gender>
+  <Birth>
+    <Date>1982</Date>
+  </Birth>
+</Individual>
+<Individual ID="ind00900">
+  <Name>Toldo Kavã
+    <Display>Toldo Kavã</Display>
+    <First>Toldo Kavã</First>
+  </Name>
+  <Position>3700,1400</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="9">
+          <Top Left="#00FFFF" />
+          <Bottom Right="#00FFFF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+</Individual>
+<Individual ID="ind00901">
+  <Name>Goj Vẽ
+    <Display>Goj Vẽ</Display>
+    <First>Goj Vẽ</First>
+  </Name>
+  <Position>3700,1140</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="15">
+          <Top Left="#00FFFF" Right="#00FFFF" />
+          <Bottom Left="#00FFFF" Right="#00FFFF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+</Individual>
+<Individual ID="ind00902">
+  <Name>Campo da Taquara
+    <Display>Campo da Taquara</Display>
+    <First>Campo da Taquara</First>
+  </Name>
+  <Position>3700,880</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="9">
+          <Top Left="#FFFF00" />
+          <Bottom Right="#FFFF00" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+</Individual>
+<Individual ID="ind00903">
+  <Name>Passo do Lajeado
+    <Display>Passo do Lajeado</Display>
+    <First>Passo do Lajeado</First>
+  </Name>
+  <Position>3700,620</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="9">
+          <Top Left="#FF0000" />
+          <Bottom Right="#FF0000" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+</Individual>
+<Individual ID="ind00904">
+  <Name>Rio do Pinhal
+    <Display>Rio do Pinhal</Display>
+    <First>Rio do Pinhal</First>
+  </Name>
+  <Position>3700,360</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="15">
+          <Top Left="#0000FF" Right="#0000FF" />
+          <Bottom Left="#0000FF" Right="#0000FF" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+</Individual>
+<Individual ID="ind00905">
+  <Name>Capão da Serra
+    <Display>Capão da Serra</Display>
+    <First>Capão da Serra</First>
+  </Name>
+  <Position>3700,100</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="15">
+          <Top Left="#800000" Right="#800000" />
+          <Bottom Left="#800000" Right="#800000" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+</Individual>
+<Individual ID="ind00906">
+  <Name>Sem identificação
+    <Display>Sem identificação</Display>
+    <First>Sem identificação</First>
+  </Name>
+  <Position>3700,-160</Position>
+  <Display>
+    <Colors>
+      <Gender>
+        <Fill Mask="15">
+          <Top Left="#C0C0C0" Right="#C0C0C0" />
+          <Bottom Left="#C0C0C0" Right="#C0C0C0" />
+        </Fill>
+      </Gender>
+    </Colors>
+  </Display>
+  <Gender>M</Gender>
+</Individual>
+</Individuals>
+<Families>
+<Family ID="fam00001">
+  <Position>150,1100
+    <Top>
+      <Left>-600,1100</Left>
+      <Right>1300,1100</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00002">
+  <Position>2550,1100
+    <Top>
+      <Left>700,1100</Left>
+      <Right>2600,1100</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00003">
+  <Position>-150,650
+    <Top>
+      <Left>-700,650</Left>
+      <Right>-100,650</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00004">
+  <Position>550,650
+    <Top>
+      <Left>250,650</Left>
+      <Right>950,650</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00005">
+  <Position>1450,650
+    <Top>
+      <Left>1500,650</Left>
+      <Right>2450,650</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00006">
+  <Position>1100,200
+    <Top>
+      <Left>950,200</Left>
+      <Right>1250,200</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+<Family ID="fam00007">
+  <Position>2000,200
+    <Top>
+      <Left>1850,200</Left>
+      <Right>2150,200</Right>
+    </Top>
+  </Position>
+  <Relation>Marriage</Relation>
+</Family>
+</Families>
+<PedigreeLinks>
+<PedigreeLink PedigreeLink="Parent" Family="fam00001" Individual="ind00001" />
+<PedigreeLink PedigreeLink="Parent" Family="fam00001" Individual="ind00002" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00001" Individual="ind00005" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00001" Individual="ind00007" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00001" Individual="ind00008" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00001" Individual="ind00010" />
+<PedigreeLink PedigreeLink="Parent" Family="fam00002" Individual="ind00003" />
+<PedigreeLink PedigreeLink="Parent" Family="fam00002" Individual="ind00004" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00002" Individual="ind00009" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00002" Individual="ind00011" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00002" Individual="ind00012" />
+<PedigreeLink PedigreeLink="Parent" Family="fam00003" Individual="ind00007" />
+<PedigreeLink PedigreeLink="Parent" Family="fam00003" Individual="ind00006" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00003" Individual="ind00013" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00003" Individual="ind00014" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00003" Individual="ind00015" />
+<PedigreeLink PedigreeLink="Parent" Family="fam00004" Individual="ind00008" />
+<PedigreeLink PedigreeLink="Parent" Family="fam00004" Individual="ind00009" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00004" Individual="ind00016" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00004" Individual="ind00017" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00004" Individual="ind00018" />
+<PedigreeLink PedigreeLink="Parent" Family="fam00005" Individual="ind00011" />
+<PedigreeLink PedigreeLink="Parent" Family="fam00005" Individual="ind00010" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00005" Individual="ind00020" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00005" Individual="ind00021" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00005" Individual="ind00027" />
+<PedigreeLink PedigreeLink="Parent" Family="fam00006" Individual="ind00018" />
+<PedigreeLink PedigreeLink="Parent" Family="fam00006" Individual="ind00019" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00006" Individual="ind00023" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00006" Individual="ind00024" />
+<PedigreeLink PedigreeLink="Parent" Family="fam00007" Individual="ind00022" />
+<PedigreeLink PedigreeLink="Parent" Family="fam00007" Individual="ind00021" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00007" Individual="ind00025" />
+<PedigreeLink PedigreeLink="Biological" Family="fam00007" Individual="ind00026" />
+</PedigreeLinks>
+<Places>
+<Place ID="place00001">
+  <Name>Passo do Lajeado</Name>
+</Place>
+<Place ID="place00002">
+  <Name>Toldo Kavã</Name>
+</Place>
+</Places>
+<Labels>
+<Label>
+  <Position Width="1500" Height="2050">3550,1600</Position>
+  <Text Padding="10">Legenda (lugares)</Text>
+</Label>
+</Labels>
+</GenoPro>

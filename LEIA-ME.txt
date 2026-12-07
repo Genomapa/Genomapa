@@ -1,0 +1,29 @@
+GenoMapa — mapas a partir de genealogias
+=========================================
+
+COMO ABRIR
+  Dê dois cliques em GenoMapa.exe.
+  Se o Windows avisar "O Windows protegeu o computador", clique em
+  "Mais informações" e depois em "Executar assim mesmo".
+
+  Abre uma janela preta e, em seguida, o GenoMapa no navegador.
+  Deixe a janela preta aberta enquanto usa. Para sair, feche a janela preta.
+
+PARA APRENDER
+  A pasta "exemplo" tem uma genealogia FICTÍCIA para testar:
+    - Genealogia_Exemplo_Ficticia.xml  (envie na etapa 2)
+    - lugares_exemplo.kml              (envie na etapa 3)
+
+  Guia completo, metodologia e novidades: veja o endereço em "Guia",
+  no topo da tela do GenoMapa.
+
+SEUS DADOS
+  Tudo roda no seu computador. Os projetos ficam em
+  C:\Users\<você>\GenoMapa\projetos  — faça backup dessa pasta.
+
+ATUALIZAR
+  Quando houver versão nova, o GenoMapa avisa no topo da tela.
+  Baixe a nova, extraia e use no lugar desta pasta. Os projetos não se perdem.
+
+Software livre (GNU GPL 3.0). Registro INPI BR 51 2026 011156-0.
+Autores: Rafael Dias Franco de Godoy; Paulo Roberto Homem de Góes.

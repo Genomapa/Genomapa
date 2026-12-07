@@ -1,0 +1,13 @@
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9
+pandas>=2.0
+numpy>=1.24
+geopandas>=0.14
+pyogrio>=0.7
+shapely>=2.0
+pyproj>=3.6
+lxml>=4.9
+matplotlib>=3.8
+adjustText>=1.0
+requests>=2.31

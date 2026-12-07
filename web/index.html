@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GenoMapa</title>
+<link rel="stylesheet" href="/web/vendor/maplibre-gl.css">
+<link rel="stylesheet" href="/web/estilo.css">
+</head>
+<body>
+<header class="topo">
+  <div class="marca">GenoMapa <span class="versao">v{{VERSAO}}</span></div>
+  <nav id="etapas" class="etapas" aria-label="Etapas"></nav>
+  <div id="projeto-atual" class="projeto-atual"></div>
+  <div id="links-ajuda" class="links-ajuda"></div>
+</header>
+<div id="atualizacao" class="faixa-atualizacao" role="status" hidden></div>
+<main class="area">
+  <section id="painel" class="painel" aria-live="polite"></section>
+  <section class="palco">
+    <div id="mapa" class="mapa"></div>
+    <div id="ferramentas-mapa" class="ferramentas-mapa">
+      <select id="base-mapa" title="Mapa de fundo (vale também para o mapa final)">
+        <option value="simples">Fundo simples (contornos)</option>
+        <option value="osm">OpenStreetMap</option>
+        <option value="cinza">Cinza claro (Esri)</option>
+        <option value="topo">Topográfico (Esri)</option>
+        <option value="satelite">Satélite (Esri)</option>
+      </select>
+      <button id="btn-globo" class="sec" title="Alternar entre mapa plano e globo">Globo</button>
+    </div>
+    <div id="previa" class="previa" hidden>
+      <div class="previa-barra"><span id="previa-status">Prévia da folha (A4 paisagem)</span>
+        <button id="btn-fechar-previa" class="sec">Voltar ao mapa</button></div>
+      <div class="previa-folha"><img id="previa-img" alt="Prévia do mapa final"></div>
+    </div>
+  </section>
+</main>
+<div id="aviso" class="aviso" role="status" hidden></div>
+<script src="/web/vendor/maplibre-gl.js"></script>
+<script src="/web/app.js"></script>
+</body>
+</html>

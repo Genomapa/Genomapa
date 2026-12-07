@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "Se usar o GenoMapa em um trabalho, cite-o assim."
+title: "GenoMapa: mapas a partir de genealogias"
+type: software
+authors:
+  - family-names: "Godoy"
+    given-names: "Rafael Dias Franco de"
+  - family-names: "Góes"
+    given-names: "Paulo Roberto Homem de"
+version: "0.2.0"
+date-released: "2026-12-07"
+license: GPL-3.0-or-later
+repository-code: "https://github.com/SEU-USUARIO/genomapa"
+keywords: [genealogia, cartografia, antropologia, GenoPro, povos indígenas, SIG]
+identifiers:
+  - type: other
+    value: "INPI BR 51 2026 011156-0"
+    description: "Registro de programa de computador no INPI"

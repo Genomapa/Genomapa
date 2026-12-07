@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+build/
+dist/
+
+# Proteção de dados: genealogias e camadas reais NUNCA vão para o GitHub.
+# Só os arquivos fictícios da pasta exemplo/ são permitidos.
+*.gno
+*.gpkg
+*.kmz
+*.xml
+*.kml
+!exemplo/*.xml
+!exemplo/*.kml
+projetos/

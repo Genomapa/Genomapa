@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Lugares do exemplo (fictícios)</name>
+    <Folder><name>Lugares</name>
+    <Placemark><name>Toldo Kavã</name><description>Lugar fictício do exemplo</description>
+      <Point><coordinates>-53.011,-27.761,0</coordinates></Point></Placemark>
+    <Placemark><name>Passo do Lajeado</name><description>Lugar fictício do exemplo</description>
+      <Point><coordinates>-53.14,-27.66,0</coordinates></Point></Placemark>
+    <Placemark><name>Goj Vẽ</name><description>Lugar fictício do exemplo</description>
+      <Point><coordinates>-52.77,-27.36,0</coordinates></Point></Placemark>
+    <Placemark><name>Campo da Taquara</name><description>Lugar fictício do exemplo</description>
+      <Point><coordinates>-52.776,-28.272,0</coordinates></Point></Placemark>
+    <Placemark><name>Rio do Pinhal</name><description>Lugar fictício do exemplo</description>
+      <Point><coordinates>-53.89,-27.845,0</coordinates></Point></Placemark>
+    <Placemark><name>Capão da Serra</name><description>Lugar fictício do exemplo</description>
+      <Point><coordinates>-52.3,-27.95,0</coordinates></Point></Placemark>
+    </Folder>
+  </Document>
+</kml>

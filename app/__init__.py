@@ -1,0 +1,5 @@
+VERSAO = "0.2.0"
+
+# Repositório oficial no GitHub ("usuario/repositorio"). Usado para avisar quando há versão nova.
+# Nas versões baixadas da página de Releases, o GitHub preenche isto sozinho.
+REPOSITORIO = "SEU-USUARIO/genomapa"

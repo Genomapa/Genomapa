@@ -1,0 +1,72 @@
+# Roda quando você publica uma Release no GitHub (ex.: tag v0.2.0).
+# Testa, gera o GenoMapa.exe para Windows e o zip do código, e anexa os dois à Release,
+# com o texto do CHANGELOG.md como descrição.
+name: Publicar versão
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    outputs:
+      versao: ${{ steps.v.outputs.versao }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: v
+        name: Conferir versão e extrair as notas do CHANGELOG
+        run: |
+          python - <<'PY'
+          import os, re, sys
+          tag = os.environ["GITHUB_REF_NAME"].lstrip("vV")
+          versao = re.search(r'VERSAO = "([^"]+)"', open("app/__init__.py", encoding="utf-8").read()).group(1)
+          if tag != versao:
+              sys.exit(f"A tag v{tag} não bate com VERSAO = {versao} em app/__init__.py")
+          log = open("CHANGELOG.md", encoding="utf-8").read()
+          m = re.search(rf"^## \[{re.escape(versao)}\][^\n]*\n(.*?)(?=^## \[|\Z)", log, re.S | re.M)
+          notas = (m.group(1).strip() if m else "Veja o CHANGELOG.md.") + (
+              "\n\n---\n**Windows:** baixe `GenoMapa-v%s-windows.zip`, extraia e abra `GenoMapa.exe`.\n"
+              "**Mac/Linux:** baixe `GenoMapa-v%s-codigo.zip` e rode `./abrir_mac_linux.sh`.\n"
+              "Seus projetos são mantidos ao atualizar." % (versao, versao))
+          open("notas.md", "w", encoding="utf-8").write(notas)
+          open(os.environ["GITHUB_OUTPUT"], "a").write(f"versao={versao}\n")
+          PY
+      - run: pip install -r requirements.txt pytest httpx && python -m pytest -q tests
+      - name: Zip do código (Mac/Linux)
+        run: |
+          sed -i "s#^REPOSITORIO = .*#REPOSITORIO = \"${GITHUB_REPOSITORY}\"#" app/__init__.py
+          mkdir -p saida/GenoMapa
+          rsync -a --exclude .git --exclude .github --exclude saida --exclude notas.md ./ saida/GenoMapa/
+          chmod +x saida/GenoMapa/abrir_mac_linux.sh
+          (cd saida && zip -qr "GenoMapa-v${{ steps.v.outputs.versao }}-codigo.zip" GenoMapa)
+      - uses: softprops/action-gh-release@v2
+        with:
+          body_path: notas.md
+          files: saida/*.zip
+
+  windows:
+    needs: preparar
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Gravar o endereço do repositório (para o aviso de atualização)
+        shell: bash
+        run: sed -i "s#^REPOSITORIO = .*#REPOSITORIO = \"${GITHUB_REPOSITORY}\"#" app/__init__.py
+      - run: pip install -r requirements.txt pyinstaller
+      - run: pyinstaller --noconfirm genomapa.spec
+      - name: Montar o pacote
+        shell: pwsh
+        run: |
+          Copy-Item -Recurse exemplo dist/GenoMapa/exemplo
+          Copy-Item LEIA-ME.txt, LICENSE dist/GenoMapa/
+          Compress-Archive -Path dist/GenoMapa -DestinationPath "GenoMapa-v${{ needs.preparar.outputs.versao }}-windows.zip"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: GenoMapa-v*-windows.zip

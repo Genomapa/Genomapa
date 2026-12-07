@@ -1,0 +1,40 @@
+name: Relatar um erro
+description: Algo não funcionou como deveria
+labels: [erro]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por avisar! ⚠️ **Não anexe genealogias reais nem dados sensíveis.** Se precisar mostrar o problema, use a genealogia da pasta `exemplo/`.
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do GenoMapa
+      description: "Aparece ao lado do nome, no topo da tela (exemplo v0.2.0)"
+    validations:
+      required: true
+  - type: dropdown
+    id: sistema
+    attributes:
+      label: Computador
+      options: [Windows, Mac, Linux]
+    validations:
+      required: true
+  - type: dropdown
+    id: etapa
+    attributes:
+      label: Em que etapa aconteceu?
+      options: [1. Projeto, 2. Genealogia, 3. Dados geográficos, 4. Classificação, 5. Associações, 6. Simbologia, 7. Mapa e frame, 8. Composição, 9. Exportação, Ao abrir o programa, Não sei]
+  - type: textarea
+    id: oque
+    attributes:
+      label: O que você fez e o que aconteceu?
+      description: Passo a passo, do jeito que lembrar. Prints ajudam muito (arraste a imagem para cá).
+    validations:
+      required: true
+  - type: textarea
+    id: janela
+    attributes:
+      label: Mensagens da janela preta (opcional)
+      description: Se apareceu algum texto de erro na janela preta, copie e cole aqui.
+      render: text
