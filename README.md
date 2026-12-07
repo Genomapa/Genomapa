@@ -87,7 +87,7 @@ Quando sai uma versão nova, o próprio GenoMapa mostra um aviso no topo da tela
 
 ## Como citar
 
-> GODOY, Rafael Dias Franco de; GÓES, Paulo Roberto Homem de. **GenoMapa**: mapas a partir de genealogias. Programa de computador. Registro INPI BR 51 2026 011156-0, 2026. Disponível em: <https://github.com/SEU-USUARIO/genomapa>.
+> GODOY, Rafael Dias Franco de; GÓES, Paulo Roberto Homem de. **GenoMapa**: mapas a partir de genealogias. Programa de computador. Registro INPI BR 51 2026 011156-0, 2026. Disponível em: <https://github.com/raffaelgodoy/Genomapa-2.0>.
 
 O arquivo [`CITATION.cff`](CITATION.cff) também permite copiar a citação pelo botão **Cite this repository**, ao lado direito desta página.
 
