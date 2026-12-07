@@ -107,6 +107,8 @@ Para cada camada, em **Colorir**, você escolhe:
 
 Clique em **Aplicar cores**. **Voltar às cores do arquivo** desfaz a troca e usa as cores que vieram do Google Earth ou do arquivo.
 
+Se ligar a **concentração de pessoas** (mapa de calor), escolha logo abaixo como a legenda aparece no mapa final: **Menos pessoas → mais pessoas**, mais fácil de ler, ou **Números**, com a quantidade de pessoas.
+
 Os **limites municipais** vêm desligados nos projetos novos, para o mapa ficar mais limpo. Marque a opção se quiser vê-los.
 
 ## 7. Mapa e frame
