@@ -1,6 +1,6 @@
 name: Relatar um erro
 description: Algo não funcionou como deveria
-labels: [erro]
+labels: [bug]
 body:
   - type: markdown
     attributes:
