@@ -30,3 +30,12 @@ def test_sem_internet_nao_atrapalha(monkeypatch):
     monkeypatch.setattr(A, "REPOSITORIO", "x/genomapa")
     monkeypatch.setattr(A.requests, "get", falha)
     assert A.atualizacao(forcar=True)["disponivel"] is False
+
+
+def test_interface_e_programa_na_mesma_versao():
+    """A versão escrita em web/app.js precisa acompanhar app/__init__.py, senão aparece um aviso falso."""
+    import re
+    from pathlib import Path
+    from app import VERSAO
+    js = (Path(__file__).resolve().parent.parent / "web" / "app.js").read_text(encoding="utf-8")
+    assert re.search(r'const VERSAO_INTERFACE = "([^"]+)"', js).group(1) == VERSAO

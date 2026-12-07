@@ -1,5 +1,13 @@
 # O que mudou em cada versão
 
+## [0.3.1] - 2026-12-07
+
+### Correções
+- Some o aviso vermelho "A interface é de outra versão que o programa", que aparecia toda vez que a 0.3.0 abria.
+
+### Guia de uso
+- Guia atualizado com as novidades da 0.3.0 e uma seção nova explicando como atualizar o GenoMapa sem perder os projetos.
+
 ## [0.3.0] - 2026-12-07
 
 ### Novidades
