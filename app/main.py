@@ -6,20 +6,34 @@ import os
 import sys
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import VERSAO
-from .api import associacoes, atualizacao, camadas, composicao, genealogia, projetos
+from .api import associacoes, atualizacao, camadas, composicao, genealogia, projetos, referencias
 
 # No programa instalado (.exe), os arquivos da interface ficam na pasta temporária do PyInstaller.
 RAIZ = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WEB = os.path.join(RAIZ, "web")
 
 app = FastAPI(title="GenoMapa", version=VERSAO, description="Mapas a partir de genealogias do GenoPro e camadas KMZ/KML.")
-for m in (projetos, genealogia, camadas, associacoes, composicao, atualizacao):
+for m in (projetos, genealogia, camadas, referencias, associacoes, composicao, atualizacao):
     app.include_router(m.r)
 app.mount("/web", StaticFiles(directory=WEB), name="web")
+
+
+class _GzipGeo:
+    """Comprime só as respostas de mapa (GeoJSON encolhe uns 80%); imagens e o .zip exportado passam direto."""
+    def __init__(self, app):
+        self.app, self.gz = app, GZipMiddleware(app, minimum_size=2000)
+
+    async def __call__(self, scope, receive, send):
+        geo = scope["type"] == "http" and scope["path"].endswith(("/geojson", "/limites", "/mapa"))
+        await (self.gz if geo else self.app)(scope, receive, send)
+
+
+app.add_middleware(_GzipGeo)
 
 
 @app.middleware("http")

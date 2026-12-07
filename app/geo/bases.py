@@ -18,7 +18,9 @@ IBGE = "https://servicodados.ibge.gov.br/api/v3/malhas"
 GEOJSON_IBGE = {"formato": "application/vnd.geo+json", "qualidade": "intermediaria"}   # requests codifica o "+"
 
 FONTES = {
+    # escala 1:10 milhões: os vizinhos encostam bem melhor nos limites do IBGE que a de 1:50 milhões
     "paises_natural_earth": [
+        ("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson", None),
         ("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson", None)],
     "estados_ibge": [
         (f"{IBGE}/paises/BR", {**GEOJSON_IBGE, "intrarregiao": "UF"}),
@@ -77,11 +79,54 @@ def _baixar(nome: str, fontes, descricao: str) -> gpd.GeoDataFrame | None:
 
 
 def paises():
-    return _baixar("paises_natural_earth", FONTES["paises_natural_earth"], "o contorno dos países (Natural Earth)")
+    return _baixar("paises_ne_10m", FONTES["paises_natural_earth"], "o contorno dos países (Natural Earth)")
+
+
+def brasil():
+    """Contorno do Brasil feito com os estados do IBGE: casa exatamente com os limites estaduais e municipais
+    (o contorno do Natural Earth é mais grosseiro e não coincide com eles)."""
+    if "brasil_ibge" not in _mem:
+        uf = estados()
+        _mem["brasil_ibge"] = None if uf is None else gpd.GeoDataFrame(geometry=[uf.geometry.union_all()], crs=uf.crs)
+    return _mem["brasil_ibge"]
 
 
 def estados():
     return _baixar("estados_ibge", FONTES["estados_ibge"], "os limites estaduais (IBGE)")
+
+
+def fronteiras():
+    """Limites internacionais como linhas: a fronteira do Brasil vem do IBGE (casa com estados e municípios),
+    e as fronteiras entre os outros países vêm do Natural Earth, sem o trecho que encosta no Brasil."""
+    if "fronteiras" not in _mem:
+        br, pz = brasil(), paises()
+        partes = []
+        if br is not None:
+            partes.append(br.boundary)
+        if pz is not None:
+            col = next((c for c in ("ADMIN", "NAME") if c in pz.columns), None)
+            viz = pz[pz[col] != "Brazil"] if col else pz
+            linhas = viz.boundary
+            if br is not None:
+                linhas = linhas.difference(br.geometry.iat[0].buffer(0.05))
+            partes.append(linhas[~linhas.is_empty])
+        _mem["fronteiras"] = (gpd.GeoDataFrame(geometry=pd.concat(partes, ignore_index=True), crs="EPSG:4674")
+                              if partes else None)
+    return _mem["fronteiras"]
+
+
+def estados_internos():
+    """Linhas entre estados, sem o contorno externo do Brasil (que é desenhado como limite internacional)."""
+    if "estados_internos" not in _mem:
+        uf, br = estados(), brasil()
+        if uf is None:
+            _mem["estados_internos"] = None
+        else:
+            linhas = uf.boundary
+            if br is not None:
+                linhas = linhas.difference(br.geometry.iat[0].boundary.buffer(0.002))
+            _mem["estados_internos"] = gpd.GeoDataFrame(geometry=linhas[~linhas.is_empty], crs=uf.crs)
+    return _mem["estados_internos"]
 
 
 def siglas_na_area(caixa) -> list[str]:

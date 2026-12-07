@@ -1,13 +1,15 @@
 """Composição cartográfica final (Matplotlib). A mesma função gera a prévia e a exportação,
 então o que se vê na prévia é o que sai em PNG, PDF e SVG.
 
-Sistema de coordenadas geográficas, datum SIRGAS 2000 (EPSG:4674).
+Os dados ficam em SIRGAS 2000 geográfico (EPSG:4674); o desenho sai em graus ou em SIRGAS 2000 / UTM,
+conforme a escolha da composição (ver geo/sistema.py).
 """
 from __future__ import annotations
 
 import json
 import math
 import textwrap
+import warnings
 
 import matplotlib
 
@@ -15,19 +17,23 @@ matplotlib.use("Agg")
 import matplotlib.patheffects as pe  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+import geopandas as gpd  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.colors import to_rgba  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
-from matplotlib.patches import FancyArrowPatch, Rectangle  # noqa: E402
+from matplotlib.patches import FancyArrowPatch, Polygon, Rectangle  # noqa: E402
 from matplotlib.transforms import ScaledTranslation  # noqa: E402
 from shapely.geometry import box  # noqa: E402
 
 from ..genealogia.fluxos import fluxos_entre_geracoes, lugar_principal  # noqa: E402
 from ..geo import bases  # noqa: E402
 from ..geo import fundo as fundo_mapa  # noqa: E402
+from ..geo import sistema  # noqa: E402
+from ..simbologia import atributo as AT  # noqa: E402
 from .layout import FOLHAS, LAYOUT_PADRAO, montar_fontes, sugerir_titulo  # noqa: E402
 
-ESTILO = dict(mar="#dcebf2", brasil="#fbfbf8", vizinhos="#ececec", estados="#5f5f5f", municipios="#c9c9c9",
+TRACO_PONTO = (0, (7, 2, 1.5, 2))
+ESTILO = dict(fronteira="#2b2b2b", mar="#b9d9ec", brasil="#fbfbf8", vizinhos="#ececec", estados="#5f5f5f", municipios="#c9c9c9",
               calor="YlOrRd")
 HALO = [pe.withStroke(linewidth=3, foreground="white")]
 num = lambda n: f"{n:,}".replace(",", ".")
@@ -66,15 +72,20 @@ def extensao(p, d, proporcao) -> tuple[float, float, float, float]:
     else:
         lg = d["lugares"]
         usados = lg.loc[lg.index.isin(d["contagem"].lugar)] if len(d["contagem"]) else lg
+        # camadas de referência (FUNAI, ANM...) não mexem no enquadramento: foram baixadas para a área dele
+        caixas = [g.total_bounds for f, g in d["camadas"]
+                  if len(g) and not str(f.get("arquivo") or "").startswith("referencia:")]
         if len(usados):
-            x0, x1, y0, y1 = usados.lon.min(), usados.lon.max(), usados.lat.min(), usados.lat.max()
-        elif d["camadas"]:
-            b = np.array([g.total_bounds for _, g in d["camadas"] if len(g)])
+            caixas.append((usados.lon.min(), usados.lat.min(), usados.lon.max(), usados.lat.max()))
+        if caixas:   # lugares das pessoas e camadas visíveis, juntos
+            b = np.array(caixas, dtype=float)
             x0, y0, x1, y1 = b[:, 0].min(), b[:, 1].min(), b[:, 2].max(), b[:, 3].max()
         else:
             x0, y0, x1, y1 = -54, -34, -48, -22
-        mx, my = max((x1 - x0) * 0.08, 0.15), max((y1 - y0) * 0.08, 0.15)
-        x0, x1, y0, y1 = x0 - mx, x1 + mx, y0 - my, y1 + my
+        # folga: as setas dos fluxos fazem curva para fora, os nomes ficam ao lado dos pontos,
+        # (por isso mais folga à direita) e o norte e a escala ocupam os cantos da esquerda
+        mx, my = max((x1 - x0) * 0.12, 0.15), max((y1 - y0) * 0.12, 0.15)
+        x0, x1, y0, y1 = x0 - mx * 1.3, x1 + mx * 1.8, y0 - my * 1.1, y1 + my
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     kx = math.cos(math.radians(cy))
     meia_y = max((y1 - y0) / 2, (x1 - x0) * kx / proporcao / 2, 0.05)
@@ -100,16 +111,18 @@ def _redondo(v):
     return next(m * e for m in (1, 2, 5, 10) if v <= m * e * 1.001)
 
 
-def _escala(ax, x0, x1, y0, y1, kx, largura_papel_cm):
-    largura_km = (x1 - x0) * kx * 111.32
+def _escala(ax, x0, x1, y0, y1, sx, km_por_unidade, largura_papel_cm):
+    """Escala gráfica e numérica. sx corrige a largura (cosseno da latitude, em graus; 1 em UTM) e
+    km_por_unidade converte a unidade do eixo em km (111,32 por grau; 0,001 por metro)."""
+    largura_km = (x1 - x0) * sx * km_por_unidade
     alvo = largura_km * 0.22 / 2
     e = 10 ** math.floor(math.log10(alvo))
     seg = max(m * e for m in (1, 2, 2.5, 5) if m * e <= alvo)
-    g = 1 / (111.32 * kx)
-    xs, ys = x0 + (x1 - x0) * 0.05, y0 + (y1 - y0) * 0.05
+    g = 1 / (km_por_unidade * sx)
+    xs, ys = x0 + (x1 - x0) * 0.05, y0 + (y1 - y0) * 0.065
     h = (y1 - y0) * 0.011
-    fundo = Rectangle((xs - (x1 - x0) * 0.02, ys - (y1 - y0) * 0.035), seg * 2 * g + (x1 - x0) * 0.05,
-                      (y1 - y0) * 0.1, facecolor="white", edgecolor="none", alpha=0.85, zorder=9)
+    fundo = Rectangle((xs - (x1 - x0) * 0.028, ys - (y1 - y0) * 0.052), seg * 2 * g + (x1 - x0) * 0.072,
+                      (y1 - y0) * 0.122, facecolor=(1, 1, 1, 0.96), edgecolor=COR_DIVISORIA, lw=0.6, zorder=9)
     ax.add_patch(fundo)
     for i in range(2):
         ax.add_patch(Rectangle((xs + i * seg * g, ys), seg * g, h, facecolor="black" if i == 0 else "white",
@@ -132,8 +145,10 @@ def _estilo_camada(ficha):
         return {}
 
 
-def _desenhar_camadas(ax, camadas, caixa):
-    itens = []
+def _desenhar_camadas(ax, camadas, caixa, projetor):
+    """Desenha as camadas e devolve (itens de uma cor só, grupos por atributo).
+    Cada camada colorida por atributo vira um grupo da legenda com o nome dela como título."""
+    itens, grupos = [], []
     moda = lambda s: s.mode().iat[0]
     for ficha, g in camadas:
         if not len(g):
@@ -141,29 +156,43 @@ def _desenhar_camadas(ax, camadas, caixa):
         g = g[g.intersects(caixa)]
         if not len(g):
             continue
+        g = projetor.gdf(g)
         est = _estilo_camada(ficha)
-        if est:
-            g = g.assign(**{k: v for k, v in est.items() if k in g.columns})
+        g = AT.aplicar(g, est)
         nome = ficha["nome_legenda"] or ficha["nome_original"]
         a, l, pt = g[g.tipo == "area"], g[g.tipo == "linha"], g[g.tipo == "ponto"]
         lw = lambda ws: [max(float(w) * 0.35, 0.3) for w in ws]
+        por_valor = AT.itens_legenda(g, est)
+        if por_valor:   # colorida por atributo: a legenda mostra um item por valor, com o nome da camada antes
+            vals = []
+            for valor, cor in por_valor:
+                if len(a):
+                    vals.append(Rectangle((0, 0), 1, 1, facecolor=to_rgba(cor, 0.6), edgecolor=cor, lw=0.9, label=valor))
+                elif len(l):
+                    vals.append(Line2D([], [], color=cor, lw=1.6, label=valor))
+                else:
+                    vals.append(Line2D([], [], ls="", marker=moda(pt.marcador), color=cor, mec="#333333", ms=5, label=valor))
+            grupos.append((nome, vals))
         if len(a):
             a.plot(ax=ax, facecolor=[to_rgba(c, float(al)) for c, al in zip(a.cor_area, a.alfa_area)],
                    edgecolor=["none" if s is True else c for c, s in zip(a.cor_linha, a.sem_contorno)],
                    linewidth=lw(a.largura), zorder=2.5)
-            itens.append(Rectangle((0, 0), 1, 1, facecolor=to_rgba(moda(a.cor_area), max(float(moda(a.alfa_area)), 0.15)),
-                                   edgecolor=moda(a.cor_linha), lw=0.9, label=nome))
+            if not por_valor:
+                itens.append(Rectangle((0, 0), 1, 1, facecolor=to_rgba(moda(a.cor_area), max(float(moda(a.alfa_area)), 0.15)),
+                                       edgecolor=moda(a.cor_linha), lw=0.9, label=nome))
         if len(l):
             l.plot(ax=ax, color=list(l.cor_linha), linewidth=lw(l.largura), zorder=2.7)
-            itens.append(Line2D([], [], color=moda(l.cor_linha), lw=1.4, label=nome + (" (linhas)" if len(a) else "")))
+            if not por_valor:
+                itens.append(Line2D([], [], color=moda(l.cor_linha), lw=1.4, label=nome + (" (linhas)" if len(a) else "")))
         if len(pt):
             for mk, gm in pt.groupby("marcador"):
                 gm.plot(ax=ax, color=list(gm.cor_ponto), marker=mk,
                         markersize=[max(6.0, 12 * float(e)) for e in gm.escala],
                         edgecolor="#333333", linewidth=0.3, zorder=2.8)
-            itens.append(Line2D([], [], ls="", marker=moda(pt.marcador), color=moda(pt.cor_ponto), mec="#333333", ms=5,
-                                label=nome + (" (pontos)" if (len(a) or len(l)) else "")))
-    return itens
+            if not por_valor:
+                itens.append(Line2D([], [], ls="", marker=moda(pt.marcador), color=moda(pt.cor_ponto), mec="#333333", ms=5,
+                                    label=nome + (" (pontos)" if (len(a) or len(l)) else "")))
+    return itens, grupos
 
 
 def _empilhar_legendas(ax_leg, grupos, fig):
@@ -174,11 +203,55 @@ def _empilhar_legendas(ax_leg, grupos, fig):
             continue
         lg = ax_leg.legend(handles=itens, loc="upper left", bbox_to_anchor=(0, y), fontsize=7.5, frameon=False,
                            title=titulo or None, title_fontproperties={"weight": "bold", "size": 8},
-                           labelspacing=0.55, borderpad=0, handlelength=2.4, handletextpad=0.8, alignment="left")
+                           labelspacing=0.55, borderpad=0, borderaxespad=0, handlelength=2.4, handletextpad=0.8,
+                           alignment="left")
         ax_leg.add_artist(lg)
+        ax_leg.legend_ = None                   # senão o último grupo é desenhado duas vezes (fica "em negrito")
         bb = lg.get_window_extent(rend).transformed(ax_leg.transAxes.inverted())
-        y = bb.y0 - 0.03
+        y = bb.y0 - 0.025
+        _divisoria(ax_leg, y)                   # linha fina separando cada grupo da legenda
+        y -= 0.025
     return y
+
+
+COR_DIVISORIA = "#cfc6b5"
+
+
+def _divisoria(ax_leg, y):
+    ax_leg.plot([0, 0.97], [y, y], transform=ax_leg.transAxes, color=COR_DIVISORIA, lw=0.6, clip_on=False,
+                solid_capstyle="butt")
+
+
+# Norte "flecha emplumada" (desenho em logo/norte/a-flecha-emplumada-v2.svg, quadro de 256 x 256,
+# com y crescendo para baixo, como no SVG). Só formas retas, para ficar igual no PNG, no PDF e no SVG.
+_NORTE_PRETO = [
+    [(104, 8), (118, 8), (118, 60), (104, 60)],                    # N: haste esquerda
+    [(138, 8), (152, 8), (152, 60), (138, 60)],                    # N: haste direita
+    [(104, 8), (118, 8), (152, 60), (138, 60)],                    # N: diagonal
+    [(124, 120), (132, 120), (132, 244), (124, 244)],              # haste da flecha
+    [(128, 72), (98, 136), (128, 122)],                            # ponta, metade preta
+    [(124, 196), (100, 220), (100, 238), (124, 214)],              # penas (dois pares)
+    [(132, 196), (156, 220), (156, 238), (132, 214)],
+    [(124, 170), (100, 194), (100, 212), (124, 188)],
+    [(132, 170), (156, 194), (156, 212), (132, 188)],
+]
+_NORTE_BRANCO = [(128, 72), (158, 136), (128, 122)]               # ponta, metade branca contornada
+
+
+def _rosa_norte(ax):
+    """Norte em forma de flecha emplumada, com o N em cima. Fica num quadradinho próprio no canto do mapa,
+    para não deformar com a proporção do mapa; um halo branco o separa do fundo."""
+    na = ax.inset_axes([0.01, 0.765, 0.085, 0.215], zorder=9)
+    na.set_xlim(40, 216)
+    na.set_ylim(252, 0)                       # y para baixo, igual ao SVG
+    na.set_aspect("equal")
+    na.axis("off")
+    for pts in _NORTE_PRETO + [_NORTE_BRANCO]:   # primeiro o halo branco de todas as peças, depois o desenho
+        na.add_patch(Polygon(pts, closed=True, fc="white", ec="white", lw=6, joinstyle="round"))
+    for pts in _NORTE_PRETO:
+        na.add_patch(Polygon(pts, closed=True, fc="black", ec="black", lw=0.3, joinstyle="miter"))
+    na.add_patch(Polygon(_NORTE_BRANCO, closed=True, fc="white", ec="black", lw=0.8, joinstyle="miter"))
+    return na
 
 
 # ------------------------------------------------------------------ mapa
@@ -189,18 +262,31 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     caixa_mapa = LAYOUT_PADRAO["mapa"]
     proporcao = (caixa_mapa[2] * folha[0]) / (caixa_mapa[3] * folha[1])
     d = dados_do_mapa(p)
-    x0, y0, x1, y1 = extensao(p, d, proporcao)
-    kx = math.cos(math.radians((y0 + y1) / 2))
+    x0, y0, x1, y1 = extensao(p, d, proporcao)          # em graus
+    sis = sistema.escolher(comp.get("sistema", "auto"), x0, y0, x1, y1)
+    P = sistema.Projetor(sis)
+    if P.utm:   # a mesma área em metros, de novo na proporção da folha; (x0..y1) passa a ser a área em graus que ela cobre
+        X0, Y0, X1, Y1 = P.caixa_projetada(x0, y0, x1, y1)
+        cx, cy = (X0 + X1) / 2, (Y0 + Y1) / 2
+        meia_y = max((Y1 - Y0) / 2, (X1 - X0) / proporcao / 2)
+        X0, X1, Y0, Y1 = cx - meia_y * proporcao, cx + meia_y * proporcao, cy - meia_y, cy + meia_y
+        x0, y0, x1, y1 = P.caixa_geografica(X0, Y0, X1, Y1)
+        sx, km_por_unidade = 1.0, 0.001
+    else:
+        X0, Y0, X1, Y1 = x0, y0, x1, y1
+        sx, km_por_unidade = math.cos(math.radians((y0 + y1) / 2)), 111.32
     caixa = box(x0, y0, x1, y1)
+    caixa_larga = box(x0 - 1, y0 - 1, x1 + 1, y1 + 1)
+    no_mapa = lambda g: P.gdf(g.clip(caixa_larga)) if P.utm else g   # recorta antes de projetar (o mundo inteiro não cabe num fuso)
     gens = {g["id"]: g for g in p.meta["genealogias"]}
     ordem_gen = list(gens)
 
     fig = plt.figure(figsize=folha)
     ax = fig.add_axes(caixa_mapa)
     ax.set_facecolor(ESTILO["mar"])
-    ax.set_xlim(x0, x1)
-    ax.set_ylim(y0, y1)
-    ax.set_aspect(1 / kx, adjustable="datalim")
+    ax.set_xlim(X0, X1)
+    ax.set_ylim(Y0, Y1)
+    ax.set_aspect(1 / sx, adjustable="datalim")
 
     # base: fundo escolhido (o mesmo do mapa interativo) ou fundo simples; estados e municípios sem nomes
     bases.avisos.clear()
@@ -208,40 +294,70 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     nome_fundo = comp.get("fundo", "simples")
     atrib_fundo = None
     if nome_fundo in fundo_mapa.FUNDOS:
-        atrib_fundo = fundo_mapa.desenhar(ax, nome_fundo, x0, y0, x1, y1, caixa_mapa[2] * folha[0] * dpi, bases.avisos)
+        atrib_fundo = fundo_mapa.desenhar(ax, nome_fundo, x0, y0, x1, y1, caixa_mapa[2] * folha[0] * dpi, bases.avisos,
+                                          projetor=P)
     escuro = atrib_fundo is not None and nome_fundo == "satelite"
     cor_uf, cor_mun = ("#ffffff", "#e6e6e6") if escuro else (ESTILO["estados"], ESTILO["municipios"])
     if pz is not None and atrib_fundo is None:
-        pz.plot(ax=ax, color=ESTILO["vizinhos"], edgecolor="#9a9a9a", lw=0.6, zorder=1)
+        # vizinhos do Natural Earth; o Brasil e a fronteira vêm do IBGE, para casar com estados e municípios
         col = next((c for c in ("ADMIN", "NAME") if c in pz.columns), None)
-        if col:
-            pz[pz[col] == "Brazil"].plot(ax=ax, color=ESTILO["brasil"], edgecolor="#8a8a8a", lw=0.6, zorder=1.1)
+        br = bases.brasil()
+        viz = pz[pz.intersects(caixa_larga)]
+        if col and br is not None:
+            viz = viz[viz[col] != "Brazil"]
+            # alargados ~5 km por baixo do Brasil: tapa as frestas onde as duas bases não coincidem
+            # (em graus de propósito: é só um preenchimento, que o Brasil do IBGE cobre por cima)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", UserWarning)
+                viz = viz.assign(geometry=viz.geometry.intersection(caixa_larga).buffer(0.05))
+        no_mapa(viz).plot(ax=ax, color=ESTILO["vizinhos"], edgecolor="none", zorder=1)
+        if br is not None:
+            no_mapa(br).plot(ax=ax, color=ESTILO["brasil"], edgecolor="none", zorder=1.1)
+        elif col:
+            no_mapa(pz[pz[col] == "Brazil"]).plot(ax=ax, color=ESTILO["brasil"], edgecolor="#8a8a8a", lw=0.6, zorder=1.1)
     leg_ref = []
-    if mostrar.get("municipios", True):
+    if mostrar.get("municipios", False):
         mun = bases.municipios(bases.siglas_na_area(caixa))
         if mun is not None:
-            mun[mun.intersects(caixa)].boundary.plot(ax=ax, color=cor_mun, lw=0.35, zorder=2.2)
+            no_mapa(mun[mun.intersects(caixa)]).boundary.plot(ax=ax, color=cor_mun, lw=0.35, zorder=2.2)
             leg_ref.append(Line2D([], [], color=ESTILO["municipios"], lw=0.8, label="Limite municipal"))
     if uf is not None:
-        uf.boundary.plot(ax=ax, color=cor_uf, lw=1.0, zorder=2.9)
-        leg_ref.append(Line2D([], [], color=ESTILO["estados"], lw=1.2, label="Limite estadual"))
-    leg_ref += _desenhar_camadas(ax, d["camadas"], caixa)
-    ax.set_xlim(x0, x1)
-    ax.set_ylim(y0, y1)
+        internos = bases.estados_internos()
+        linhas_uf = internos[internos.intersects(caixa_larga)] if internos is not None else None
+        if linhas_uf is not None and len(linhas_uf):
+            no_mapa(linhas_uf).plot(ax=ax, color=cor_uf, lw=1.0, zorder=2.9)
+            leg_ref.append(Line2D([], [], color=ESTILO["estados"], lw=1.2, label="Limite estadual"))
+    # limite internacional em qualquer fundo: traço e ponto, mais forte que o estadual, com halo claro
+    fr = bases.fronteiras()
+    if fr is not None:
+        fr = fr[fr.intersects(caixa)]
+        if len(fr):
+            cor_fr = "#ffffff" if escuro else ESTILO["fronteira"]
+            no_mapa(fr).plot(ax=ax, color=cor_fr, lw=1.5, ls=TRACO_PONTO, zorder=3.0,
+                             path_effects=[pe.withStroke(linewidth=3.2, foreground="white" if not escuro else "#333")])
+            leg_ref.insert(0, Line2D([], [], color=ESTILO["fronteira"], lw=1.5, ls=TRACO_PONTO, label="Limite internacional"))
+    ordem_lim = {"Limite internacional": 0, "Limite estadual": 1, "Limite municipal": 2}
+    leg_ref.sort(key=lambda h: ordem_lim.get(h.get_label(), 9))      # do limite mais forte ao mais fraco
+    itens_cam, grupos_cam = _desenhar_camadas(ax, d["camadas"], caixa, P)
+    leg_ref += itens_cam
+    ax.set_xlim(X0, X1)
+    ax.set_ylim(Y0, Y1)
 
     lg, cont = d["lugares"], d["contagem"]
+    px_, py_ = P.xy(lg.lon.to_numpy(float), lg.lat.to_numpy(float))
+    lg = lg.assign(px=px_, py=py_)                # posição no sistema do mapa
     hm = None
     # concentração (opcional)
     if mostrar.get("calor") and len(cont):
         tot = cont.groupby("lugar").pessoas.sum()
         pts = lg.loc[tot.index]
-        gx, gy = np.meshgrid(np.linspace(x0, x1, 450), np.linspace(y0, y1, 380))
-        bw = max((x1 - x0) * kx * 111.32 / 28, 3) / 111.32
+        gx, gy = np.meshgrid(np.linspace(X0, X1, 450), np.linspace(Y0, Y1, 380))
+        bw = max((X1 - X0) * sx * km_por_unidade / 28, 3) / km_por_unidade
         z = np.zeros_like(gx)
-        for lon, lat, n in zip(pts.lon, pts.lat, tot.values):
-            z += n * np.exp(-(((gx - lon) * kx) ** 2 + (gy - lat) ** 2) / (2 * bw ** 2))
+        for px, py, n in zip(pts.px, pts.py, tot.values):
+            z += n * np.exp(-(((gx - px) * sx) ** 2 + (gy - py) ** 2) / (2 * bw ** 2))
         if z.max() > 0:
-            hm = ax.imshow(np.ma.masked_less(z, z.max() * 0.04), extent=(x0, x1, y0, y1), origin="lower",
+            hm = ax.imshow(np.ma.masked_less(z, z.max() * 0.04), extent=(X0, X1, Y0, Y1), origin="lower",
                            cmap=ESTILO["calor"], aspect="auto", alpha=0.8, zorder=4, vmin=0, vmax=z.max())
             ax.set_xlim(x0, x1)
             ax.set_ylim(y0, y1)
@@ -257,7 +373,7 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
                 continue
             a, b = lg.loc[r.origem], lg.loc[r.destino]
             w = larg(r.pessoas)
-            ax.add_patch(FancyArrowPatch((a.lon, a.lat), (b.lon, b.lat), connectionstyle="arc3,rad=0.22",
+            ax.add_patch(FancyArrowPatch((a.px, a.py), (b.px, b.py), connectionstyle="arc3,rad=0.22",
                                          arrowstyle="-|>", mutation_scale=6 + 2.2 * w, lw=w,
                                          color=gens.get(r.genealogia, {}).get("cor", "#444"), alpha=0.72, zorder=6,
                                          shrinkA=4, shrinkB=5))
@@ -265,7 +381,7 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
         leg_fluxo = [Line2D([], [], color="#555555", lw=larg(v), label=f"{v} pessoa{'s' if v > 1 else ''}") for v in vals]
 
     # pontos: um marcador por genealogia em cada lugar (lado a lado quando há mais de uma)
-    dentro = lg[(lg.lon > x0) & (lg.lon < x1) & (lg.lat > y0) & (lg.lat < y1)]
+    dentro = lg[(lg.px > X0) & (lg.px < X1) & (lg.py > Y0) & (lg.py < Y1)]
     if mostrar.get("pontos", True) and len(cont):
         for lid, cg in cont[cont.lugar.isin(dentro.index)].groupby("lugar"):
             r = lg.loc[lid]
@@ -273,21 +389,18 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
             for i, gid in enumerate(gs):
                 dx = (i - (len(gs) - 1) / 2) * 7 / 72
                 tr = ax.transData + ScaledTranslation(dx, 0, fig.dpi_scale_trans)
-                ax.plot(r.lon, r.lat, marker="o", ms=6.5, mfc=gens.get(gid, {}).get("cor", "#222"), mec="white",
+                ax.plot(r.px, r.py, marker="o", ms=6.5, mfc=gens.get(gid, {}).get("cor", "#222"), mec="white",
                         mew=0.9, transform=tr, zorder=7, ls="")
     # nomes dos lugares (estados e municípios nunca recebem nome)
-    escala = _escala(ax, x0, x1, y0, y1, kx, caixa_mapa[2] * folha[0] * 2.54)
-    ax.text(0.045, 0.975, "N", transform=ax.transAxes, ha="center", va="top", fontsize=12, fontweight="bold",
-            zorder=9, path_effects=HALO)
-    norte = ax.annotate("", xy=(0.045, 0.93), xytext=(0.045, 0.85), xycoords="axes fraction", zorder=9,
-                        arrowprops=dict(facecolor="black", edgecolor="white", width=4, headwidth=12, headlength=13))
+    escala = _escala(ax, X0, X1, Y0, Y1, sx, km_por_unidade, caixa_mapa[2] * folha[0] * 2.54)
+    norte = _rosa_norte(ax)
     com_gente = dentro[dentro.index.isin(cont.lugar)] if len(cont) else dentro.iloc[0:0]
     if mostrar.get("nomes", True) and len(com_gente):
         from adjustText import adjust_text
         tot = cont.groupby("lugar").pessoas.sum()
-        rot = (com_gente.assign(_x=com_gente.lon.round(4), _y=com_gente.lat.round(4), _n=tot.reindex(com_gente.index).values)
+        rot = (com_gente.assign(_x=com_gente.px.round(4), _y=com_gente.py.round(4), _n=tot.reindex(com_gente.index).values)
                .groupby(["_x", "_y"], as_index=False)
-               .agg(lon=("lon", "first"), lat=("lat", "first"), nome=("nome", lambda v: " / ".join(v)), n=("_n", "sum"))
+               .agg(lon=("px", "first"), lat=("py", "first"), nome=("nome", lambda v: " / ".join(v)), n=("_n", "sum"))
                .sort_values("n", ascending=False))
         txt = [ax.text(r.lon, r.lat, r.nome, fontsize=7, color="#1a1a1a", zorder=8, path_effects=HALO)
                for r in rot.itertuples()]
@@ -298,22 +411,29 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
                     arrowprops=dict(arrowstyle="-", color="#555", lw=0.5), time_lim=4)
 
     # grade
-    passo = next(pz_ for pz_ in (0.1, 0.25, 0.5, 1, 2, 3, 5, 10) if (x1 - x0) / pz_ <= 7)
-    lons = np.arange(math.ceil(x0 / passo) * passo, x1, passo)
-    lats = np.arange(math.ceil(y0 / passo) * passo, y1, passo)
+    if P.utm:   # grade em metros (E e N)
+        passo = next(m for m in (1000, 2000, 5000, 10000, 20000, 25000, 50000, 100000, 200000) if (X1 - X0) / m <= 7)
+    else:
+        passo = next(pz_ for pz_ in (0.1, 0.25, 0.5, 1, 2, 3, 5, 10) if (X1 - X0) / pz_ <= 7)
+    lons = np.arange(math.ceil(X0 / passo) * passo, X1, passo)
+    lats = np.arange(math.ceil(Y0 / passo) * passo, Y1, passo)
     for v in lons:
         ax.axvline(v, color="#6f6f6f", lw=0.35, ls=(0, (4, 3)), zorder=5)
     for v in lats:
         ax.axhline(v, color="#6f6f6f", lw=0.35, ls=(0, (4, 3)), zorder=5)
     ax.set_xlabel("")
     ax.set_ylabel("")                           # versões novas do GeoPandas escrevem "Geodetic latitude" nos eixos
-    ax.set_xticks(lons, [_graus(v, "lon") for v in lons], fontsize=7)
-    ax.set_yticks(lats, [_graus(v, "lat") for v in lats], fontsize=7, rotation=90, va="center")
+    if P.utm:
+        ax.set_xticks(lons, [f"{num(int(v))} mE" for v in lons], fontsize=7)
+        ax.set_yticks(lats, [f"{num(int(v))} mN" for v in lats], fontsize=7, rotation=90, va="center")
+    else:
+        ax.set_xticks(lons, [_graus(v, "lon") for v in lons], fontsize=7)
+        ax.set_yticks(lats, [_graus(v, "lat") for v in lats], fontsize=7, rotation=90, va="center")
     ax.tick_params(length=3, top=True, right=True, labeltop=True, labelright=True)
     for s in ax.spines.values():
         s.set_linewidth(1.2)
-    ax.set_xlim(x0, x1)
-    ax.set_ylim(y0, y1)
+    ax.set_xlim(X0, X1)
+    ax.set_ylim(Y0, Y1)
 
     # ---------------- painel lateral
     px = LAYOUT_PADRAO["painel"][0]
@@ -327,7 +447,8 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
         s1 = textwrap.fill(sub, 40)
         fig.text(px, y, s1, fontsize=8.5, va="top", color="#333", linespacing=1.3)
         y -= 0.022 * (s1.count("\n") + 1) + 0.008
-    fig.text(px, y - 0.01, "Legenda", fontsize=9.5, fontweight="bold", va="top")
+    fig.add_artist(Line2D([px, px + 0.237], [y - 0.002, y - 0.002], transform=fig.transFigure, color="#1a2731", lw=0.9))
+    fig.text(px, y - 0.012, "Legenda", fontsize=9.5, fontweight="bold", va="top")
     y -= 0.042
     BASE = 0.17
     lgx = fig.add_axes([px, BASE, 0.245, max(y - BASE, 0.05)])
@@ -337,7 +458,7 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
                         label=textwrap.shorten(gens[g]["nome"], 38, placeholder="…"))
                  for g in ordem_gen if g in pres.index] if mostrar.get("pontos", True) else []
     grupos = [("Genealogias (lugar de cada pessoa)", itens_gen),
-              ("Fluxos entre gerações (pais → filhos)", leg_fluxo), ("Referências", leg_ref)]
+              ("Fluxos entre gerações (pais → filhos)", leg_fluxo), *grupos_cam, (None, leg_ref)]   # limites e camadas de uma cor, sem título
     ylg = _empilhar_legendas(lgx, grupos, fig)
     yb = BASE + ylg * (y - BASE)
     if hm is not None:
@@ -356,7 +477,11 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     if atrib_fundo:
         fontes.append(atrib_fundo.replace("Mapa de fundo: ", "Fundo: "))
     autor = comp.get("autor") or p.meta.get("autor", "")
-    linhas = ["Sistema de coordenadas geográficas", "Datum SIRGAS 2000 (EPSG:4674)"]
+    if P.utm:
+        linhas = [f"Projeção Universal Transversa de Mercator (UTM), fuso {sis['fuso']}",
+                  f"Datum SIRGAS 2000 (EPSG:{sis['epsg']})"]
+    else:
+        linhas = ["Sistema de coordenadas geográficas", "Datum SIRGAS 2000 (EPSG:4674)"]
     linhas += [textwrap.fill(("Fontes: " if i == 0 else "") + f, 62, subsequent_indent="  ") for i, f in enumerate(fontes)]
     if autor:
         linhas.append(f"Elaboração: {autor}, {comp.get('ano', '')}".rstrip(", "))
@@ -365,8 +490,10 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     linhas.append(f"Pessoas na genealogia: {num(d['total_pessoas'])}; no mapa: {num(d['pessoas_no_mapa'])}")
     if comp.get("observacoes"):
         linhas.append(textwrap.fill(comp["observacoes"], 62))
-    cred = fig.text(px, 0.03, "\n".join(linhas), fontsize=6.3, va="bottom", color="#333", linespacing=1.4)
+    cred = fig.text(px, caixa_mapa[1],   # última linha alinhada com a base da moldura do mapa
+                    "\n".join(linhas), fontsize=6.3, va="bottom", color="#333", linespacing=1.4)
     topo_cred = cred.get_window_extent(fig.canvas.get_renderer()).transformed(fig.transFigure.inverted()).y1
+    fig.add_artist(Line2D([px, px + 0.237], [topo_cred + 0.012] * 2, transform=fig.transFigure, color=COR_DIVISORIA, lw=0.6))
     # localização (centrada no Brasil)
     topo = min(0.40, yb - 0.04)
     alt = min(topo - topo_cred - 0.035, 0.24)
@@ -375,6 +502,7 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
         loc = fig.add_axes([px + 0.12 - larg / 2, topo - alt, larg, alt])
         if pz is not None:
             am = pz[pz["CONTINENT"] == "South America"] if "CONTINENT" in pz.columns else pz
+            am = am.assign(geometry=am.geometry.simplify(0.03))     # no mapinha, detalhe fino só pesa
             am.plot(ax=loc, color="#d9d9d2", edgecolor="#999", lw=0.3)
             col = next((c for c in ("ADMIN", "NAME") if c in am.columns), None)
             if col:
@@ -399,5 +527,5 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
         fig.savefig(caminho, dpi=dpi if ext == "png" else None)
         saidas[ext] = caminho
     plt.close(fig)
-    return dict(arquivos=saidas, extensao=[x0, y0, x1, y1], titulo=titulo, avisos=list(bases.avisos),
+    return dict(arquivos=saidas, extensao=[x0, y0, x1, y1], titulo=titulo, sistema=sis, avisos=list(bases.avisos),
                 resumo=dict(total=d["total_pessoas"], no_mapa=d["pessoas_no_mapa"], fluxos=d["resumo_fluxos"]))

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256" role="img" aria-labelledby="t">
+  <title id="t">GenoMapa</title>
+  <defs>
+    <clipPath id="globo"><circle cx="32" cy="32" r="27"/></clipPath>
+  </defs>
+  <circle cx="32" cy="32" r="27" fill="#e3f1ef"/>
+  <g clip-path="url(#globo)" fill="none" stroke="#0f6e66" stroke-width="1.1" opacity=".35">
+    <ellipse cx="32" cy="32" rx="13.5" ry="27"/>
+    <path d="M32 5v54M5 32h54M8 19.5h48M8 44.5h48"/>
+  </g>
+  <circle cx="32" cy="32" r="27" fill="none" stroke="#0f6e66" stroke-width="2.6"/>
+  <rect x="14.5" y="13" width="10.5" height="10.5" rx="1.6" fill="#0f6e66"/>
+  <circle cx="44.75" cy="18.25" r="5.9" fill="#0f6e66"/>
+  <path d="M25 18.25h13.9M32 18.25v18.3" stroke="#0f6e66" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+  <path d="M32 54.5s-7-5.9-7-11.1a7 7 0 0 1 14 0c0 5.2-7 11.1-7 11.1z" fill="#a3470e"/>
+  <circle cx="32" cy="43.4" r="2.6" fill="#fff"/>
+</svg>

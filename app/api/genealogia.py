@@ -57,12 +57,14 @@ def resumo(pid: str):
     out = []
     for g in p.meta["genealogias"]:
         pg = pes[pes.genealogia == g["id"]]
-        com = pl[pl.pessoa.isin(pg.id) & pl.lugar.notna()].pessoa.nunique()
+        ids_com = set(pl[pl.pessoa.isin(pg.id) & pl.lugar.notna()].pessoa)
         por_ger = pg.geracao.value_counts().sort_index()
+        com_ger = pg[pg.id.isin(ids_com)].geracao.value_counts()
         out.append(dict(**g, pessoas=int(len(pg)),
                         familias=int((p.t["familias"].genealogia == g["id"]).sum()),
                         geracoes={int(k): int(v) for k, v in por_ger.items() if k == k},
-                        com_lugar=int(com)))
+                        geracoes_com_lugar={int(k): int(v) for k, v in com_ger.items() if k == k},
+                        com_lugar=len(ids_com)))
     return out
 
 

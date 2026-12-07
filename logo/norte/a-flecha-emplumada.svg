@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <path fill="#000" d="M104 8 H118 V60 H104 Z M138 8 H152 V60 H138 Z M104 8 H118 L152 60 H138 Z"/>
+  <path fill="#000" d="M124 120 H132 V244 H124 Z"/>
+  <path fill="#000" d="M128 72 L98 136 L128 122 Z"/>
+  <path fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="miter" d="M128 72 L158 136 L128 122 Z"/>
+  <path fill="#000" d="M124 196 L100 222 V240 L124 214 Z M132 196 L156 222 V240 L132 214 Z M124 170 L100 196 V214 L124 188 Z M132 170 L156 196 V214 L132 188 Z"/>
+</svg>

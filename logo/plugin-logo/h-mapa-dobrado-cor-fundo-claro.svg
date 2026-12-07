@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>GenoMapa</title>
+  <path fill="#1a2731" d="M28 70 L90 48 L90 196 L28 218 Z"/>
+  <path fill="#2f4250" d="M98 48 L158 70 L158 218 L98 196 Z"/>
+  <path fill="#1a2731" d="M166 70 L228 48 L228 196 L166 218 Z"/>
+  <path d="M82 134 L114 150 L142 150 L180 160" fill="none" stroke="#c43d1d" stroke-width="12" stroke-linejoin="round"/>
+  <rect x="48" y="104" width="36" height="36" fill="#c43d1d"/>
+  <circle cx="196" cy="166" r="19" fill="#c43d1d"/>
+</svg>

@@ -6,7 +6,7 @@ datas, binaries, hiddenimports = [("web", "web")], [], []
 for pacote in ("pyogrio", "pyproj", "shapely", "geopandas", "uvicorn", "adjustText"):
     d, b, h = collect_all(pacote)
     datas += d; binaries += b; hiddenimports += h
-hiddenimports += ["app.api.atualizacao", "multipart", "python_multipart"]
+hiddenimports += ["app.api.atualizacao", "multipart", "python_multipart", "truststore"]
 
 a = Analysis(["genomapa.py"], pathex=["."], binaries=binaries, datas=datas, hiddenimports=hiddenimports,
              excludes=["tkinter", "pytest", "IPython", "notebook"], noarchive=False)

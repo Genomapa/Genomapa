@@ -73,6 +73,10 @@ def novo(pid: str, d: NovoLugar):
 
 @r.patch("/lugares/{lid}")
 def alterar_lugar(pid: str, lid: str, d: DadosLugar):
+    if d.lat is not None and not -90 <= d.lat <= 90:
+        raise HTTPException(400, "A latitude precisa ficar entre -90 e 90.")
+    if d.lon is not None and not -180 <= d.lon <= 180:
+        raise HTTPException(400, "A longitude precisa ficar entre -180 e 180.")
     try:
         S.definir_lugar(projeto(pid), lid, d.lat, d.lon, d.fonte, d.feicao, d.confirmar, d.nome)
     except KeyError:
@@ -107,12 +111,26 @@ def pessoa_lugar(pid: str, pessoa: str, d: PessoaLugar):
     return dict(ok=True)
 
 
+@r.delete("/pessoas/{pessoa}/lugar")
+def pessoa_pela_cor(pid: str, pessoa: str):
+    return dict(lugar=S.pessoa_pela_cor(projeto(pid), pessoa))
+
+
+@r.get("/familias")
+def familias(pid: str):
+    return S.nomes_familias(projeto(pid))
+
+
 @r.get("/associacoes")
 def associacoes(pid: str):
     p = projeto(pid)
     a = p.t["associacoes"].copy()
     nomes = p.feicoes.set_index("id").nome.to_dict() if len(p.feicoes) else {}
     a["feicao_nome"] = a.feicao.map(lambda f: nomes.get(int(f)) if f == f and f is not None else None)
+    ent = {("genealogia", g["id"]): g["nome"] for g in p.meta["genealogias"]}
+    ent.update({("familia", f["id"]): f["nome"] for f in S.nomes_familias(p)})
+    ent.update({("pessoa", r.id): r.nome for r in p.t["pessoas"].itertuples()})
+    a["entidade_nome"] = [ent.get((t, e), e) for t, e in zip(a.entidade_tipo, a.entidade)]
     return registros(a)
 
 

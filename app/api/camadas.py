@@ -1,9 +1,11 @@
 import json
+import re
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, HTTPException, Response, UploadFile
 from pydantic import BaseModel
 
 from ..associacao import servico as S
+from ..simbologia import atributo as AT
 from .comum import projeto, registros, salvar_upload
 
 r = APIRouter(prefix="/api/projetos/{pid}")
@@ -79,22 +81,46 @@ def remover(pid: str, cid: str):
     return dict(ok=True)
 
 
-@r.get("/camadas/{cid}/geojson")
-def geojson(pid: str, cid: str):
-    """Feições da camada para o mapa interativo (simplificadas se a camada for grande)."""
-    p = projeto(pid)
+_DECIMAIS = re.compile(r"(-?\d+\.\d{5})\d+")
+
+
+def geojson_camada(p, cid: str) -> str:
+    """Feições da camada para o mapa interativo, já com as cores. Camadas grandes vão simplificadas (na escala
+    da tela não se nota) e as coordenadas vão com 5 casas (~1 m): o navegador recebe bem menos."""
     g = p.feicoes[p.feicoes.camada == cid]
     ficha = p.t["camadas"][p.t["camadas"].id == cid]
     est = json.loads(ficha.estilo.iat[0] or "{}") if len(ficha) and ficha.estilo.iat[0] else {}
-    g = g[["id", "nome", "tipo", "cor_ponto", "marcador", "cor_linha", "largura", "cor_area", "alfa_area",
-           "f_tipo", "f_periodo", "f_proprietario", "f_genealogia", "f_fonte", "f_obs", "geometry"]].copy()
-    for k, v in est.items():
-        if k in g:
-            g[k] = v
-    if len(g) > 150:
-        g["geometry"] = g.geometry.simplify(0.0004, preserve_topology=True)
+    g = AT.aplicar(g[["id", "nome", "tipo", "cor_ponto", "marcador", "cor_linha", "largura", "cor_area", "alfa_area",
+                      "f_tipo", "f_periodo", "f_proprietario", "f_genealogia", "f_fonte", "f_obs", "atributos",
+                      "geometry"]].copy(), est).drop(columns=["atributos", "marcador"])
+    vazias = [c for c in g.columns if c.startswith("f_") and not g[c].fillna("").astype(str).str.strip().any()]
+    g = g.drop(columns=vazias)          # campos vazios em todas as feições não vão (a janela de informações os ignora)
+    if len(g):
+        x0, y0, x1, y1 = g.total_bounds
+        vertices = int(g.geometry.count_coordinates().sum())
+        if len(g) > 150 or vertices > 20000:
+            tol = 0.0004 if vertices <= 20000 else max(0.0004, max(x1 - x0, y1 - y0) / 4000)
+            g["geometry"] = g.geometry.simplify(tol, preserve_topology=True)
     g = g.to_crs("EPSG:4326")
-    return json.loads(g.to_json(na="null"))
+    return _DECIMAIS.sub(r"\1", g.to_json(na="null"))
+
+
+@r.get("/camadas/{cid}/geojson")
+def geojson(pid: str, cid: str):
+    return Response(geojson_camada(projeto(pid), cid), media_type="application/json")
+
+
+@r.get("/camadas/{cid}/campos")
+def campos(pid: str, cid: str):
+    """Campos que servem para colorir a camada por atributo."""
+    p = projeto(pid)
+    return AT.campos(p.feicoes[p.feicoes.camada == cid])
+
+
+@r.get("/camadas/{cid}/valores")
+def valores(pid: str, cid: str, campo: str):
+    p = projeto(pid)
+    return AT.contagem(p.feicoes[p.feicoes.camada == cid], campo)
 
 
 @r.get("/camadas/{cid}/feicoes")

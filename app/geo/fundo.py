@@ -20,11 +20,13 @@ ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/{}/MapServer/tile/{
 FUNDOS = {
     # nome: (url, zoom máximo, atribuição)
     "osm": ("https://tile.openstreetmap.org/{z}/{x}/{y}.png", 18, "Mapa de fundo: © colaboradores do OpenStreetMap"),
+    # rios, represas, oceano e relevo, sem nenhum rótulo; só tem detalhe até o zoom 10
+    "relevo": (ESRI.format("Ocean/World_Ocean_Base"), 10, "Mapa de fundo: Esri, Garmin, GEBCO, NOAA NGDC"),
     "cinza": (ESRI.format("Canvas/World_Light_Gray_Base"), 16, "Mapa de fundo: Esri, HERE, Garmin, © OpenStreetMap"),
     "topo": (ESRI.format("World_Topo_Map"), 18, "Mapa de fundo: Esri, HERE, Garmin, USGS, © OpenStreetMap"),
     "satelite": (ESRI.format("World_Imagery"), 18, "Mapa de fundo: Esri, Maxar, Earthstar Geographics"),
 }
-NOMES = {"simples": "Simples (países e oceano)", "osm": "OpenStreetMap", "cinza": "Cinza claro (Esri)",
+NOMES = {"simples": "Simples (países e oceano)", "osm": "OpenStreetMap", "relevo": "Águas e relevo (sem rótulos)", "cinza": "Cinza claro (Esri)",
          "topo": "Topográfico (Esri)", "satelite": "Satélite (Esri)"}
 MAX_BLOCOS = 160
 
@@ -62,8 +64,10 @@ def baixar_bloco(nome, z, x, y):
         return None
 
 
-def desenhar(ax, nome, x0, y0, x1, y1, largura_px, avisos: list) -> str | None:
-    """Desenha o fundo no eixo (em graus). Devolve a atribuição, ou None se não deu para baixar."""
+def desenhar(ax, nome, x0, y0, x1, y1, largura_px, avisos: list, projetor=None) -> str | None:
+    """Desenha o fundo no eixo. A área [x0, y0, x1, y1] é em graus; com um projetor UTM, cada bloco é
+    levado para o sistema do mapa pelos seus cantos (os blocos são pequenos, então a diferença não se vê).
+    Devolve a atribuição, ou None se não deu para baixar."""
     if nome not in FUNDOS:
         return None
     from PIL import Image
@@ -89,8 +93,11 @@ def desenhar(ax, nome, x0, y0, x1, y1, largura_px, avisos: list) -> str | None:
             continue
         lon0, lon1 = x / n * 360 - 180, (x + 1) / n * 360 - 180
         lat1, lat0 = _lat(y, n), _lat(y + 1, n)
-        ax.imshow(img, extent=(lon0, lon1, lat0, lat1), origin="upper", zorder=0.6, interpolation="bilinear",
-                  aspect="auto")
+        ext = (lon0, lon1, lat0, lat1)
+        if projetor is not None and projetor.utm:
+            X, Y = projetor.xy([lon0, lon1, lon1, lon0], [lat0, lat0, lat1, lat1])
+            ext = ((X[0] + X[3]) / 2, (X[1] + X[2]) / 2, (Y[0] + Y[1]) / 2, (Y[2] + Y[3]) / 2)
+        ax.imshow(img, extent=ext, origin="upper", zorder=0.6, interpolation="bilinear", aspect="auto")
         ok += 1
     if ok == 0:
         avisos.append(f"Não consegui baixar o mapa de fundo \"{NOMES.get(nome, nome)}\" (sem internet?). "

@@ -131,6 +131,44 @@ def _agrupar_por_prefixo(p: Projeto):
         c.at[i, "grupo"] = GRUPOS_PREFIXO.get(pr, pr.capitalize()) if cont[pr] > 1 else ""
 
 
+def importar_referencia(p: Projeto, rid: str, feic: gpd.GeoDataFrame, info: dict) -> dict:
+    """Põe uma camada de referência (FUNAI, MMA, ANEEL, ANM...) no projeto como uma camada comum.
+    Se ela já estava, troca as feições pelas da área atual e mantém o que a pessoa ajustou (nome, cor, ordem)."""
+    from ..geo.referencia import POR_ID
+    item = POR_ID[rid]
+    cid, arquivo = f"ref-{rid}", f"referencia:{rid}"
+    with p.trava:
+        c = p.t["camadas"]
+        antiga = c[c.id == cid]
+        manter = antiga.iloc[0].to_dict() if len(antiga) else {}
+        p.t["camadas"] = c[c.id != cid]
+        p.feicoes = p.feicoes[p.feicoes.camada != cid]
+        prox = int(p.meta.get("proximo_feicao", 1))
+        g = feic.copy()
+        g.insert(0, "id", range(prox, prox + len(g)))
+        g["tipo"] = g.geometry.map(lambda x: "ponto" if "Point" in x.geom_type else "linha" if "Line" in x.geom_type
+                                   else "area")
+        cor = item["cor"]
+        g = g.assign(camada=cid, arquivo=arquivo, cor_ponto=cor, marcador=item.get("marcador", "o"), escala=1.0,
+                     cor_linha=cor, largura=1.0, cor_area=cor, alfa_area=item.get("alfa", 0.3), sem_contorno=False,
+                     f_periodo="", f_proprietario="", f_genealogia="", f_fonte="", f_obs="")
+        tipos = g.tipo.value_counts()
+        fonte = f"{info['credito']}, dados de {info['baixado']}"
+        ficha = dict(id=cid, arquivo=arquivo, grupo="Camadas de referência", nome_original=item["nome"],
+                     nome_legenda=manter.get("nome_legenda") or item["nome"], categoria=item["categoria"],
+                     fonte=fonte, ordem=manter.get("ordem", len(p.t["camadas"])),
+                     visivel=bool(manter.get("visivel", True)),
+                     tipos=", ".join(f"{n} {t}" for t, n in tipos.items()), n=int(len(g)),
+                     tipo_principal=tipos.index[0] if len(tipos) else item["tipo"], estilo=manter.get("estilo") or "")
+        p.t["camadas"] = pd.concat([p.t["camadas"], pd.DataFrame([ficha])], ignore_index=True)
+        if len(g):
+            p.feicoes = gpd.GeoDataFrame(pd.concat([p.feicoes, g[FEICOES + ["geometry"]]], ignore_index=True),
+                                         geometry="geometry", crs=CRS)
+            p.meta["proximo_feicao"] = prox + len(g)
+        p.salvar("camadas", "feicoes")
+        return ficha
+
+
 def remover_camada(p: Projeto, cid: str):
     with p.trava:
         p.t["camadas"] = p.t["camadas"][p.t["camadas"].id != cid]
@@ -265,6 +303,44 @@ def definir_pessoa_lugar(p: Projeto, pessoa: str, papel: str, lugar: str | None)
                                                    via=None, estado="confirmada")])], ignore_index=True)
         p.t["pessoa_lugar"] = pl
         p.salvar("pessoa_lugar")
+
+
+def pessoa_pela_cor(p: Projeto, pessoa: str) -> str | None:
+    """Desfaz o vínculo manual de uma pessoa e volta a usar o lugar indicado pela cor do ícone."""
+    with p.trava:
+        pl = p.t["pessoa_lugar"]
+        pl = pl[~((pl.pessoa == pessoa) & (pl.papel == "referencia"))]
+        pes = p.t["pessoas"]
+        linha = pes[pes.id == pessoa]
+        lugar = None
+        if len(linha):
+            g, a = linha.genealogia.iat[0], linha.assinatura.iat[0]
+            leg = p.t["legenda"]
+            m = leg[(leg.genealogia == g) & (leg.assinatura == a) & leg.lugar.notna()]
+            if len(m):
+                lugar = m.lugar.iat[0]
+                irmas = pl[pl.origem.fillna("").str.startswith("cor do ícone") & (pl.via == a) &
+                           pl.pessoa.str.startswith(g + ":")]
+                estado = "confirmada" if len(irmas) and (irmas.estado == "confirmada").all() else "sugerida"
+                pl = pd.concat([pl, pd.DataFrame([dict(pessoa=pessoa, lugar=lugar, papel="referencia",
+                                                       origem="cor do ícone", via=a, estado=estado)])],
+                               ignore_index=True)
+        p.t["pessoa_lugar"] = pl
+        p.salvar("pessoa_lugar")
+        return lugar
+
+
+def nomes_familias(p: Projeto) -> list[dict]:
+    """Uma linha por família, com um nome legível montado a partir dos pais ("Família de A e B")."""
+    fam, vin = p.t["familias"], p.t["vinculos"]
+    nomes = p.t["pessoas"].set_index("id").nome.to_dict()
+    pais = vin[vin.papel == "genitor"].groupby("familia").pessoa.apply(list).to_dict()
+    out = []
+    for r in fam.itertuples():
+        quem = [nomes.get(x) for x in pais.get(r.id, []) if nomes.get(x)]
+        if quem:
+            out.append(dict(id=r.id, genealogia=r.genealogia, nome="Família de " + " e ".join(quem)))
+    return sorted(out, key=lambda x: x["nome"])
 
 
 # ---------------------------------------------------------------- genealogia/família/pessoa → feição

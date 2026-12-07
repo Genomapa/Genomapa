@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256" role="img" aria-labelledby="t">
+  <title id="t">GenoMapa</title>
+  <!-- cápsula aberta de urucum: a casca é o território; as sementes, três gerações ligadas de cima para baixo -->
+  <path d="M32 3C48.5 13.5 57 29 52.5 44 49 55 40.5 61 32 61S15 55 11.5 44C7 29 15.5 13.5 32 3z" fill="#f5e7d4" stroke="#d9542b" stroke-width="2.6"/>
+  <path d="M25 18.5c8 3 9 7 7 12.5s-2.5 10 5 14" stroke="#1a2731" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+  <g fill="#d9542b" stroke="#1a2731" stroke-width="2">
+    <ellipse cx="24" cy="18" rx="5" ry="5.8" transform="rotate(-25 24 18)"/>
+    <ellipse cx="31.5" cy="31.5" rx="5.4" ry="6.2"/>
+    <ellipse cx="38.5" cy="46" rx="5.8" ry="6.6" transform="rotate(20 38.5 46)"/>
+  </g>
+</svg>
