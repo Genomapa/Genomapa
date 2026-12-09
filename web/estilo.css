@@ -243,8 +243,10 @@ table.tab input, table.tab select { width: 100%; padding: 4px 6px; border: 1px s
   cursor: pointer; color: var(--tinta); text-decoration: underline; text-decoration-color: var(--linha); text-underline-offset: 3px; }
 .lugar-linha .nome-lugar:hover { text-decoration-color: var(--destaque); color: var(--destaque-escuro); }
 .lugar-linha .ctl { display: grid; gap: 6px; margin-top: 7px; }
-.lugar-linha .ctl-linha { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
-.lugar-linha .ctl-linha button { min-width: 150px; }
+.lugar-linha .ctl-linha { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; }
+.lugar-linha .ctl-linha button.confirmar { min-width: 110px; }
+.lugar-linha .ctl-linha button.marcar { white-space: nowrap; }
+.lugar-linha.marcando { background: var(--destaque-claro); border-radius: 8px; }
 .lugar-linha .fonte { font-size: 12px; margin-top: 5px; padding-left: 28px; }
 .lugar-linha .ctl { padding-left: 28px; }
 .lugar-linha .erro-campo { padding: 2px 0 0; }

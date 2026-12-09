@@ -236,6 +236,12 @@ function ligarEventosMapa() {
   const pop = new maplibregl.Popup({ closeButton: true, maxWidth: "320px" });
   mapa.on("click", (e) => {
     if (E.modo === "frame") return;
+    if (E.modo === "ponto") {
+      const cb = E.aoMarcar;
+      pararMarcacao();
+      cb?.(e.lngLat.lat, e.lngLat.lng);
+      return;
+    }
     if (E.modo === "escolher") {
       const f = feicaoSob(e.point);
       if (!f) return aviso("Aqui não há nenhuma área, linha ou ponto das suas camadas. Clique em cima de uma delas.", true);
@@ -268,7 +274,11 @@ function ligarEventosMapa() {
     mapa.getCanvas().style.cursor = f ? "pointer" : "";
     realcar(f ? { type: "Feature", geometry: f.geometry, properties: {} } : null);
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && E.modo === "escolher") pararEscolha(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (E.modo === "escolher") pararEscolha();
+    if (E.modo === "ponto") pararMarcacao();
+  });
   for (const id of ["lugares", "fluxos"]) {
     mapa.on("mouseenter", id, () => (mapa.getCanvas().style.cursor = "pointer"));
     mapa.on("mouseleave", id, () => (mapa.getCanvas().style.cursor = ""));
@@ -339,6 +349,22 @@ function pararEscolha() {
   realcar(null); faixaMapa(null); ajustarCamadasEtapa();
   E.aoMudarEscolha?.();
 }
+// Marcar no mapa onde fica um lugar (etapa Associações): o clique só preenche a coordenada;
+// a pessoa ainda confere e clica em Confirmar.
+function iniciarMarcacao(nome, aoMarcar) {
+  pararEscolha(); pararMarcacao();
+  E.modo = "ponto"; E.aoMarcar = aoMarcar;
+  mapa.getCanvasContainer().classList.add("desenhando");
+  faixaMapa(`Clique no mapa onde fica ${nome}. Aproxime o mapa antes, se precisar.`, "Cancelar (Esc)", pararMarcacao);
+  E.aoMudarMarcacao?.();
+}
+function pararMarcacao() {
+  if (E.modo !== "ponto") return;
+  E.modo = null; E.aoMarcar = null;
+  mapa.getCanvasContainer().classList.remove("desenhando");
+  faixaMapa(null);
+  const f = E.aoMudarMarcacao; E.aoMudarMarcacao = null; f?.();
+}
 async function salvarFrame(ext) {
   const r = await api("PUT", U("/frame"), { extensao: ext });
   E.projeto.frame = r.frame; desenharFrame(r.frame);
@@ -369,7 +395,7 @@ function rodape(proxima) {
 }
 async function irPara(etapa) {
   if (E.modo === "frame") pararDesenho();
-  pararEscolha(); realcar(null);
+  pararEscolha(); pararMarcacao(); realcar(null);
   E.etapa = etapa; desenharEtapas(); ajustarCamadasEtapa();
   $("#previa").hidden = etapa !== "composicao" ? true : $("#previa").hidden;
   const p = $("#painel"); p.innerHTML = ""; p.scrollTop = 0;
@@ -753,7 +779,7 @@ function nomeFonte(fonte) {
 
 async function abaLugares(d) {
   E.lugares = await api("GET", U("/lugares"));
-  d.innerHTML = `<p class="dica">Para cada lugar, escolha a sugestão certa ou digite a coordenada, e clique em Confirmar. Clique no nome para ver o lugar no mapa.</p>
+  d.innerHTML = `<p class="dica">Para cada lugar, escolha a sugestão certa, digite a coordenada ou marque o ponto no mapa, e clique em Confirmar. Clique no nome para ver o lugar no mapa.</p>
     <div class="linha-botoes busca-linha"><button class="pri com-ico" id="lg-buscar">${icone("busca")}Procurar coordenadas</button>
       <label class="check"><input type="checkbox" id="lg-internet" ${E.buscaInternet === false ? "" : "checked"}> procurar também na internet (FUNAI, IBGE, OpenStreetMap)</label></div>
     <div id="lg-massa" class="linha-botoes massa"></div>
@@ -817,11 +843,11 @@ async function abaLugares(d) {
       <div class="ctl">
         <select aria-label="Sugestões de localização para ${esc(l.nome)}">${cands.map((c, i) => `<option value="${i}" ${i === idx ? "selected" : ""}>${esc(c.rotulo.split(" — ")[0])} · ${esc(nomeFonte(c.fonte))}${c.dist ? ` · a ${num(Math.round(c.dist))} km do centro da região` : ""}</option>`).join("")}
           <option value="-1" ${idx < 0 ? "selected" : ""}>${cands.length ? "Outra localização (digitar abaixo)" : "Nenhuma sugestão: digite abaixo"}</option></select>
-        <div class="ctl-linha"><input value="${esc(atual)}" placeholder="-27.76, -53.01" inputmode="decimal" aria-label="Latitude e longitude de ${esc(l.nome)}" aria-describedby="${idErro}"><button class="peq">Confirmar</button></div>
+        <div class="ctl-linha"><input value="${esc(atual)}" placeholder="-27.76, -53.01" inputmode="decimal" aria-label="Latitude e longitude de ${esc(l.nome)}" aria-describedby="${idErro}"><button type="button" class="peq com-ico marcar" title="Clicar no mapa onde fica ${esc(l.nome)}">${icone("pino")}<span>Marcar no mapa</span></button><button class="peq confirmar">Confirmar</button></div>
         <div class="erro-campo" id="${idErro}" hidden></div>
       </div>
       <div class="dica fonte">${l.fonte ? `Localização atual: ${esc(nomeFonte(l.fonte))}${deArquivo(l) ? ` (${esc(l.fonte.replace(/^seu arquivo \(|\)$/g, ""))})` : ""}` : "Ainda sem localização."}</div>`;
-    const [sel, inp, bt, erro] = [$("select", div), $("input", div), $(".ctl-linha button", div), $(".erro-campo", div)];
+    const [sel, inp, bt, erro, bMarcar] = [$("select", div), $("input", div), $(".ctl-linha .confirmar", div), $(".erro-campo", div), $(".ctl-linha .marcar", div)];
     let insistir = null;   // coordenada que já recebeu um alerta de distância: o segundo clique confirma
     const mostrarErro = (msg) => { erro.textContent = msg || ""; erro.hidden = !msg; inp.setAttribute("aria-invalid", msg ? "true" : "false"); };
     const previa = (lat, lon) => { realcar({ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: {} }); mapa.flyTo({ center: [lon, lat], zoom: Math.max(mapa.getZoom(), 8) }); };
@@ -836,6 +862,18 @@ async function abaLugares(d) {
     };
     inp.onchange = () => { const v = lerCoordenada(inp.value); if (v.lat != null) previa(v.lat, v.lon); };
     inp.onkeydown = (e) => { if (e.key === "Enter") bt.click(); };
+    bMarcar.onclick = () => {
+      if (E.modo === "ponto" && E.marcando === l.id) { pararMarcacao(); return; }
+      iniciarMarcacao(l.nome, (lat, lon) => {
+        sel.value = "-1"; mostrarErro(null); insistir = null; bt.textContent = "Confirmar";
+        inp.value = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+        realcar({ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: {} });
+        aviso(`Ponto marcado para ${l.nome}. Confira e clique em Confirmar.`);
+        bt.focus();
+      });
+      E.marcando = l.id; div.classList.add("marcando"); $("span", bMarcar).textContent = "Cancelar marcação";
+      E.aoMudarMarcacao = () => { E.marcando = null; div.classList.remove("marcando"); $("span", bMarcar).textContent = "Marcar no mapa"; };
+    };
     div.onmouseenter = () => { if (l.lat != null && E.modo == null) realcar({ type: "Feature", geometry: { type: "Point", coordinates: [l.lon, l.lat] }, properties: {} }); };
     div.onmouseleave = () => { if (!div.contains(document.activeElement)) realcar(null); };
     $(".nome-lugar", div).onclick = () => { if (l.lat != null) { previa(l.lat, l.lon); } else { aviso(`${l.nome} ainda não tem localização.`); inp.focus(); } };
