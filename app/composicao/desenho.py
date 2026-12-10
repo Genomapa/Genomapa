@@ -136,16 +136,16 @@ def _escala(ax, x0, x1, y0, y1, sx, km_por_unidade, largura_papel_cm):
     """Escala gráfica e numérica. sx corrige a largura (cosseno da latitude, em graus; 1 em UTM) e
     km_por_unidade converte a unidade do eixo em km (111,32 por grau; 0,001 por metro).
     Escala gráfica clássica: à esquerda do zero, um trecho subdividido (talão) para medir distâncias
-    pequenas; à direita, dois trechos inteiros, alternando preto e branco."""
+    pequenas; à direita, um trecho inteiro do mesmo tamanho (por exemplo 25 · 0 · 25 km)."""
     largura_km = (x1 - x0) * sx * km_por_unidade
-    alvo = largura_km * 0.33 / 3
+    alvo = largura_km * 0.30 / 2
     e = 10 ** math.floor(math.log10(alvo))
     m, seg = max(((m, m * e) for m in (1, 2, 2.5, 5) if m * e <= alvo), key=lambda t: t[1])
     partes = 4 if m == 2 else 5                    # subdivisões do talão em números redondos
     g = 1 / (km_por_unidade * sx)
     xs, ys = x0 + (x1 - x0) * 0.05, y0 + (y1 - y0) * 0.065
     h = (y1 - y0) * 0.011
-    fundo = Rectangle((xs - (x1 - x0) * 0.028, ys - (y1 - y0) * 0.052), seg * 3 * g + (x1 - x0) * 0.072,
+    fundo = Rectangle((xs - (x1 - x0) * 0.028, ys - (y1 - y0) * 0.052), seg * 2 * g + (x1 - x0) * 0.072,
                       (y1 - y0) * 0.122, facecolor=(1, 1, 1, 0.96), edgecolor=COR_DIVISORIA, lw=0.6, zorder=9)
     ax.add_patch(fundo)
     zero = xs + seg * g
@@ -154,18 +154,16 @@ def _escala(ax, x0, x1, y0, y1, sx, km_por_unidade, largura_papel_cm):
         ax.add_patch(Rectangle((xs + i * sub * g, ys), sub * g, h,
                                facecolor="black" if (partes - 1 - i) % 2 == 0 else "white",
                                edgecolor="black", lw=0.6, zorder=10))
-    for i in range(2):                              # trechos inteiros, do zero para a direita
-        ax.add_patch(Rectangle((zero + i * seg * g, ys), seg * g, h, facecolor="white" if i == 0 else "black",
-                               edgecolor="black", lw=0.8, zorder=10))
-    ax.add_patch(Rectangle((xs, ys), seg * 3 * g, h, fill=False, edgecolor="black", lw=0.8, zorder=11))
-    rotulos = [(xs, seg), (zero, 0), (zero + seg * g, seg), (zero + 2 * seg * g, 2 * seg)]
+    ax.add_patch(Rectangle((zero, ys), seg * g, h, facecolor="white", edgecolor="black", lw=0.8, zorder=10))
+    ax.add_patch(Rectangle((xs, ys), seg * 2 * g, h, fill=False, edgecolor="black", lw=0.8, zorder=11))
+    rotulos = [(xs, seg), (zero, 0), (zero + seg * g, seg)]
     for x, v in rotulos:
         ax.text(x, ys - h * 0.6, f"{v:g}".replace(".", ","), ha="center", va="top", fontsize=7, zorder=10)
-    ax.text(zero + 2 * seg * g + (x1 - x0) * 0.01, ys + h / 2, "km", ha="left", va="center", fontsize=7, zorder=10)
+    ax.text(zero + seg * g + (x1 - x0) * 0.01, ys + h / 2, "km", ha="left", va="center", fontsize=7, zorder=10)
     den = largura_km * 100_000 / largura_papel_cm
     e = 10 ** (math.floor(math.log10(den)) - 1)
     den = round(den / e) * e
-    ax.text(xs + 1.5 * seg * g, ys + h * 2.2, "Escala 1:" + f"{den:,.0f}".replace(",", "."), ha="center", va="bottom",
+    ax.text(xs + seg * g, ys + h * 2.2, "Escala 1:" + f"{den:,.0f}".replace(",", "."), ha="center", va="bottom",
             fontsize=7.5, zorder=10)
     return fundo
 
