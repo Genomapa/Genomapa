@@ -134,27 +134,38 @@ _CMAP_CALOR, _CMAP_CALOR_LEGENDA = _cmap_calor()
 
 def _escala(ax, x0, x1, y0, y1, sx, km_por_unidade, largura_papel_cm):
     """Escala gráfica e numérica. sx corrige a largura (cosseno da latitude, em graus; 1 em UTM) e
-    km_por_unidade converte a unidade do eixo em km (111,32 por grau; 0,001 por metro)."""
+    km_por_unidade converte a unidade do eixo em km (111,32 por grau; 0,001 por metro).
+    Escala gráfica clássica: à esquerda do zero, um trecho subdividido (talão) para medir distâncias
+    pequenas; à direita, dois trechos inteiros, alternando preto e branco."""
     largura_km = (x1 - x0) * sx * km_por_unidade
-    alvo = largura_km * 0.22 / 2
+    alvo = largura_km * 0.33 / 3
     e = 10 ** math.floor(math.log10(alvo))
-    seg = max(m * e for m in (1, 2, 2.5, 5) if m * e <= alvo)
+    m, seg = max(((m, m * e) for m in (1, 2, 2.5, 5) if m * e <= alvo), key=lambda t: t[1])
+    partes = 4 if m == 2 else 5                    # subdivisões do talão em números redondos
     g = 1 / (km_por_unidade * sx)
     xs, ys = x0 + (x1 - x0) * 0.05, y0 + (y1 - y0) * 0.065
     h = (y1 - y0) * 0.011
-    fundo = Rectangle((xs - (x1 - x0) * 0.028, ys - (y1 - y0) * 0.052), seg * 2 * g + (x1 - x0) * 0.072,
+    fundo = Rectangle((xs - (x1 - x0) * 0.028, ys - (y1 - y0) * 0.052), seg * 3 * g + (x1 - x0) * 0.072,
                       (y1 - y0) * 0.122, facecolor=(1, 1, 1, 0.96), edgecolor=COR_DIVISORIA, lw=0.6, zorder=9)
     ax.add_patch(fundo)
-    for i in range(2):
-        ax.add_patch(Rectangle((xs + i * seg * g, ys), seg * g, h, facecolor="black" if i == 0 else "white",
+    zero = xs + seg * g
+    sub = seg / partes
+    for i in range(partes):                         # talão, da esquerda até o zero
+        ax.add_patch(Rectangle((xs + i * sub * g, ys), sub * g, h,
+                               facecolor="black" if (partes - 1 - i) % 2 == 0 else "white",
+                               edgecolor="black", lw=0.6, zorder=10))
+    for i in range(2):                              # trechos inteiros, do zero para a direita
+        ax.add_patch(Rectangle((zero + i * seg * g, ys), seg * g, h, facecolor="white" if i == 0 else "black",
                                edgecolor="black", lw=0.8, zorder=10))
-    for i in range(3):
-        ax.text(xs + i * seg * g, ys - h * 0.6, f"{i * seg:g}", ha="center", va="top", fontsize=7, zorder=10)
-    ax.text(xs + 2 * seg * g + (x1 - x0) * 0.01, ys + h / 2, "km", ha="left", va="center", fontsize=7, zorder=10)
+    ax.add_patch(Rectangle((xs, ys), seg * 3 * g, h, fill=False, edgecolor="black", lw=0.8, zorder=11))
+    rotulos = [(xs, seg), (zero, 0), (zero + seg * g, seg), (zero + 2 * seg * g, 2 * seg)]
+    for x, v in rotulos:
+        ax.text(x, ys - h * 0.6, f"{v:g}".replace(".", ","), ha="center", va="top", fontsize=7, zorder=10)
+    ax.text(zero + 2 * seg * g + (x1 - x0) * 0.01, ys + h / 2, "km", ha="left", va="center", fontsize=7, zorder=10)
     den = largura_km * 100_000 / largura_papel_cm
     e = 10 ** (math.floor(math.log10(den)) - 1)
     den = round(den / e) * e
-    ax.text(xs + seg * g, ys + h * 2.2, "Escala 1:" + f"{den:,.0f}".replace(",", "."), ha="center", va="bottom",
+    ax.text(xs + 1.5 * seg * g, ys + h * 2.2, "Escala 1:" + f"{den:,.0f}".replace(",", "."), ha="center", va="bottom",
             fontsize=7.5, zorder=10)
     return fundo
 
@@ -246,7 +257,7 @@ def _divisoria(ax_leg, y):
 def _rosa_norte(ax):
     """Norte: a seta de web/norte.png (já com fundo transparente e contorno branco que a separa do fundo).
     Fica num quadradinho próprio no canto do mapa, para não deformar com a proporção do mapa."""
-    na = ax.inset_axes([0.01, 0.765, 0.085, 0.215], zorder=9)
+    na = ax.inset_axes([0.01, 0.765, 0.085, 0.22], zorder=9)
     seta = plt.imread(NORTE_SETA)
     larg = 170
     alt = larg * seta.shape[0] / seta.shape[1]
@@ -254,6 +265,7 @@ def _rosa_norte(ax):
     na.set_xlim(40, 216)
     na.set_ylim(max(252, 12 + alt), 0)        # y para baixo; a seta fica no alto do quadradinho
     na.set_aspect("equal")
+    na.set_anchor("N")                        # encostado no alto do quadradinho, não centrado
     na.axis("off")
     return na
 
