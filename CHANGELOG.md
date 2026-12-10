@@ -1,5 +1,23 @@
 # O que mudou em cada versão
 
+## [0.4.0] - 2026-12-10
+
+### Mapa final
+- **Folha A3:** na etapa Composição, escolha A4 paisagem (padrão) ou A3 paisagem, que dá mais espaço para mapas com muitas camadas.
+- **Legenda que se ajusta:** com muitas camadas, a legenda passa para duas colunas e diminui a letra; nunca fica por cima dos créditos nem sai da folha. Se mesmo assim não couber, o programa avisa o que ficou de fora.
+- **Mapa de localização opcional:** dá para tirar o mapinha do Brasil, em Composição, para sobrar espaço para a legenda.
+- **Norte novo:** seta própria do GenoMapa, no alto do canto do mapa.
+- **Escala gráfica com talão:** à esquerda do zero, um trecho dividido em partes para medir distâncias pequenas; à direita, um trecho inteiro (ex.: 25 · 0 · 25 km).
+- **Logo do GenoMapa no mapa:** opção na Simbologia para pôr o logo acima do título.
+- Painel lateral mais arrumado: título centralizado, margens menores (o mapa ficou maior) e uma linha separando o sistema de coordenadas das fontes.
+
+### Associações
+- **Marcar no mapa:** na aba Lugares, clique em "Marcar no mapa" e depois no ponto onde fica o lugar; a coordenada é preenchida sozinha.
+- Cartões de andamento mais limpos, só com a contagem do que já foi confirmado.
+
+### Outros
+- O GenoMapa agora mora na organização **github.com/Genomapa/Genomapa** (os links antigos continuam funcionando).
+
 ## [0.3.2] - 2026-12-07
 
 ### Mapa final
