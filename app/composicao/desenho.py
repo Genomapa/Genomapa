@@ -243,41 +243,18 @@ def _divisoria(ax_leg, y):
                 solid_capstyle="butt")
 
 
-# Norte: o N vem do desenho em logo/norte/a-flecha-emplumada-v2.svg (quadro de 256 x 256,
-# com y crescendo para baixo, como no SVG). Só formas retas, para ficar igual no PNG, no PDF e no SVG.
-_NORTE_PRETO = [
-    [(104, 8), (118, 8), (118, 60), (104, 60)],                    # N: haste esquerda
-    [(138, 8), (152, 8), (152, 60), (138, 60)],                    # N: haste direita
-    [(104, 8), (118, 8), (152, 60), (138, 60)],                    # N: diagonal
-    [(124, 120), (132, 120), (132, 244), (124, 244)],              # haste da flecha
-    [(128, 72), (98, 136), (128, 122)],                            # ponta, metade preta
-    [(124, 196), (100, 220), (100, 238), (124, 214)],              # penas (dois pares)
-    [(132, 196), (156, 220), (156, 238), (132, 214)],
-    [(124, 170), (100, 194), (100, 212), (124, 188)],
-    [(132, 170), (156, 194), (156, 212), (132, 188)],
-]
-_NORTE_BRANCO = [(128, 72), (158, 136), (128, 122)]               # ponta, metade branca contornada
-
-
 def _rosa_norte(ax):
-    """Norte: a seta de web/norte.png com o N em cima. Fica num quadradinho próprio no canto do mapa,
-    para não deformar com a proporção do mapa; um halo branco o separa do fundo."""
+    """Norte: a seta de web/norte.png (já com fundo transparente e contorno branco que a separa do fundo).
+    Fica num quadradinho próprio no canto do mapa, para não deformar com a proporção do mapa."""
     na = ax.inset_axes([0.01, 0.765, 0.085, 0.215], zorder=9)
-    na.set_xlim(40, 216)
-    na.set_ylim(252, 0)                       # y para baixo, igual ao SVG
-    na.set_aspect("equal")
-    na.axis("off")
-    for pts in _NORTE_PRETO[:3]:                 # o N: halo branco, depois o desenho
-        na.add_patch(Polygon(pts, closed=True, fc="white", ec="white", lw=6, joinstyle="round"))
-    for pts in _NORTE_PRETO[:3]:
-        na.add_patch(Polygon(pts, closed=True, fc="black", ec="black", lw=0.3, joinstyle="miter"))
-    # a seta (web/norte.png, já com fundo transparente e contorno branco), abaixo do N
     seta = plt.imread(NORTE_SETA)
     larg = 170
     alt = larg * seta.shape[0] / seta.shape[1]
-    na.imshow(seta, extent=(128 - larg / 2, 128 + larg / 2, 72 + alt, 72), interpolation="lanczos", zorder=3)
+    na.imshow(seta, extent=(128 - larg / 2, 128 + larg / 2, 8 + alt, 8), interpolation="lanczos", zorder=3)
     na.set_xlim(40, 216)
-    na.set_ylim(max(252, 76 + alt), 0)
+    na.set_ylim(max(252, 12 + alt), 0)        # y para baixo; a seta fica no alto do quadradinho
+    na.set_aspect("equal")
+    na.axis("off")
     return na
 
 
@@ -481,8 +458,11 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     categorias = {f["categoria"] for f, _ in d["camadas"]}
     titulo = comp.get("titulo") or sugerir_titulo(p.meta["genealogias"], mostrar, categorias)
     com_logo = mostrar.get("logo") and os.path.exists(LOGO_MAPA)
-    lw_, lh_ = 0.65 / folha[0], 0.65 / folha[1]           # logo: 0,65 pol. em qualquer folha
     if com_logo:
+        img_logo = plt.imread(LOGO_MAPA)
+        # logo: 0,7 pol. de largura em qualquer folha; a altura segue a proporção da imagem
+        lw_ = 0.7 / folha[0]
+        lh_ = 0.7 * img_logo.shape[0] / img_logo.shape[1] / folha[1]
         # com o logo à direita, o título quebra em linhas que caibam no espaço até ele (medido, não estimado)
         limite = px + 0.237 - lw_ - 0.008
         for n in range(26, 9, -1):
@@ -499,7 +479,7 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
         # logo à direita do título, alinhado pelo topo e pela borda direita do painel;
         # se o título for mais baixo que o logo, o resto desce até o pé do logo
         lax = fig.add_axes([px + 0.237 - lw_, 0.934 - lh_, lw_, lh_])
-        lax.imshow(plt.imread(LOGO_MAPA), interpolation="lanczos")
+        lax.imshow(img_logo, interpolation="lanczos")
         lax.axis("off")
         y = min(y, 0.934 - lh_ - 0.006)
     sub = " · ".join(x for x in (comp.get("subtitulo"), comp.get("regiao"), comp.get("periodo")) if x)
