@@ -1184,7 +1184,7 @@ TELAS.enquadramento = async (p) => {
   PROPORCAO.valor = comp.proporcao;
   E.camadas = await api("GET", U("/camadas"));
   const fr = E.projeto.frame;
-  p.innerHTML = `<h1>Mapa e enquadramento</h1><p class="dica">Navegue pelo mapa (zoom, arrastar, clique para ver atributos). Depois desenhe o retângulo com a área que vai para o mapa final. A proporção do retângulo é a da área do mapa na folha A4, então o que você enquadra é exatamente o que sai.</p>
+  p.innerHTML = `<h1>Mapa e enquadramento</h1><p class="dica">Navegue pelo mapa (zoom, arrastar, clique para ver atributos). Depois desenhe o retângulo com a área que vai para o mapa final. A proporção do retângulo é a da área do mapa na folha (igual em A4 e A3), então o que você enquadra é exatamente o que sai.</p>
     <div class="linha-botoes"><button class="pri" id="fr-desenhar">Desenhar enquadramento</button><button class="sec" id="fr-auto">Usar área dos lugares</button><button class="sec" id="fr-ver">Ir até o frame</button></div>
     <p id="fr-info" class="dica"></p>
     <h2>Camadas visíveis</h2><div id="fr-cam"></div>`;
@@ -1211,6 +1211,7 @@ TELAS.enquadramento = async (p) => {
 // 8. Composição ----------------------------------------------------------
 TELAS.composicao = async (p) => {
   const c = await api("GET", U("/composicao"));
+  E.folha = c.folha;
   p.innerHTML = `<h1>Composição</h1><p class="dica">Textos do mapa final. Título vazio = título sugerido. As fontes das camadas e das genealogias entram sozinhas; aqui você acrescenta outras.</p>
     <label class="campo">Título<input data-c="titulo" value="${esc(c.titulo)}" placeholder="${esc(c.titulo_sugerido)}"></label>
     <label class="campo">Subtítulo<input data-c="subtitulo" value="${esc(c.subtitulo)}"></label>
@@ -1224,6 +1225,11 @@ TELAS.composicao = async (p) => {
       ${[["auto", "Automático (recomendado)"], ["geo", "SIRGAS 2000 — coordenadas geográficas (graus)"], ["utm", "SIRGAS 2000 / UTM (metros)"]]
         .map(([k, n]) => `<option value="${k}" ${k === (c.sistema || "auto") ? "selected" : ""}>${n}</option>`).join("")}</select>
       <small class="dica" id="cp-sistema">No automático, mapas locais (até 150 km) que cabem num fuso saem em UTM; os demais, em graus.</small></label>
+    <label class="campo">Tamanho da folha<select data-c="folha">
+      ${[["A4 paisagem", "A4 paisagem (padrão)"], ["A3 paisagem", "A3 paisagem (mais espaço para a legenda, bom para muitas camadas)"]]
+        .map(([k, n]) => `<option value="${k}" ${k === (c.folha || "A4 paisagem") ? "selected" : ""}>${n}</option>`).join("")}</select>
+      <small class="dica">As duas folhas têm a mesma proporção: o enquadramento continua valendo.</small></label>
+    <label class="check"><input type="checkbox" id="cp-loc" ${c.mostrar?.localizacao !== false ? "checked" : ""}> Mapa de localização (Brasil) no painel. Desmarque para sobrar mais espaço para a legenda.</label>
     <label class="campo">Outras fontes (uma por linha)<textarea data-c="fontes_extra">${esc(c.fontes_extra)}</textarea></label>
     <label class="campo">Observações<textarea data-c="observacoes">${esc(c.observacoes)}</textarea></label>
     <div class="linha-botoes"><button class="pri" id="cp-previa">Salvar e ver prévia</button></div>
@@ -1231,7 +1237,9 @@ TELAS.composicao = async (p) => {
   $("#cp-previa").onclick = async () => {
     const corpo = {};
     $$("[data-c]", p).forEach((i) => (corpo[i.dataset.c] = i.dataset.c === "ano" ? parseInt(i.value || "0", 10) : i.value));
+    corpo.mostrar = { localizacao: $("#cp-loc").checked };
     await api("PATCH", U("/composicao"), corpo);
+    E.folha = corpo.folha;
     $("#base-mapa").value = corpo.fundo; trocarBase(corpo.fundo);
     mostrarPrevia();
   };
@@ -1252,7 +1260,7 @@ async function mostrarPrevia() {
     if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
     img.dataset.url = URL.createObjectURL(await r.blob());
     img.src = img.dataset.url;
-    st.textContent = "Prévia da folha (A4 paisagem) — é exatamente o que será exportado";
+    st.textContent = `Prévia da folha (${E.folha || "A4 paisagem"}) — é exatamente o que será exportado`;
     if (avisos) aviso(avisos, true);
   } catch (e) { st.textContent = "Não foi possível desenhar a prévia: " + e.message; }
   finally { img.classList.remove("carregando"); }

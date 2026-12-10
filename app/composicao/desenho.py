@@ -545,8 +545,10 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     fim_leg = lambda ylg: piso + ylg * (y_leg - piso)  # noqa: E731   (fração do eixo -> fração da folha)
     avisos_leg = []
     com_loc = True
-    for tamanho, duas, com_loc in [(7.5, False, True), (7.5, True, True), (6.5, True, True),
-                                   (7.5, False, False), (7.5, True, False), (6.5, True, False), (6, True, False)]:
+    quer_loc = mostrar.get("localizacao", True)    # o usuário pode tirar a localização para sobrar espaço
+    tentativas = [(7.5, False, True), (7.5, True, True), (6.5, True, True),
+                  (7.5, False, False), (7.5, True, False), (6.5, True, False), (6, True, False)]
+    for tamanho, duas, com_loc in [t for t in tentativas if quer_loc or not t[2]]:
         lgx.cla()
         lgx.axis("off")
         yb = fim_leg(_empilhar_legendas(lgx, grupos, fig, tamanho, duas))
@@ -563,10 +565,11 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
             yb = fim_leg(_empilhar_legendas(lgx, grupos, fig, tamanho, duas))
         if fora:
             nomes = ", ".join(t or "limites" for t, _ in reversed(fora))
-            avisos_leg.append(f"A legenda não coube inteira; ficaram de fora: {nomes}. "
-                              "Use a folha A3 ou mostre menos camadas.")
-    if not com_loc:
-        avisos_leg.append("Para a legenda caber, o mapinha de Localização ficou de fora.")
+            dica = "Escolha a folha A3 em Composição ou mostre menos camadas." if folha == FOLHAS["A4 paisagem"]                 else "Mostre menos camadas."
+            avisos_leg.append(f"A legenda não coube inteira; ficaram de fora: {nomes}. {dica}")
+    if quer_loc and not com_loc:
+        avisos_leg.append("Para a legenda caber, o mapinha de Localização ficou de fora"
+                          + (" (na folha A3, em Composição, ele pode caber)." if folha == FOLHAS["A4 paisagem"] else "."))
     for a in avisos_leg:
         if a not in bases.avisos:
             bases.avisos.append(a)
