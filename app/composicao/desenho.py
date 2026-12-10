@@ -474,17 +474,8 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     categorias = {f["categoria"] for f, _ in d["camadas"]}
     titulo = comp.get("titulo") or sugerir_titulo(p.meta["genealogias"], mostrar, categorias)
     t1 = textwrap.fill(titulo, 26)
-    ytit = 0.93
-    if mostrar.get("logo") and os.path.exists(LOGO_MAPA):
-        # logo acima do título, com o mesmo tamanho físico (0,75 pol.) em qualquer folha
-        lado = 0.75
-        lw_, lh_ = lado / folha[0], lado / folha[1]
-        lax = fig.add_axes([px, ytit - lh_, lw_, lh_])
-        lax.imshow(plt.imread(LOGO_MAPA), interpolation="lanczos")
-        lax.axis("off")
-        ytit -= lh_ + 0.014
-    fig.text(px, ytit, t1, fontsize=12.5, fontweight="bold", va="top", linespacing=1.2)
-    y = ytit - 0.031 * (t1.count("\n") + 1) - 0.006
+    fig.text(px, 0.93, t1, fontsize=12.5, fontweight="bold", va="top", linespacing=1.2)
+    y = 0.93 - 0.031 * (t1.count("\n") + 1) - 0.006
     sub = " · ".join(x for x in (comp.get("subtitulo"), comp.get("regiao"), comp.get("periodo")) if x)
     if sub:
         s1 = textwrap.fill(sub, 40)
@@ -550,6 +541,17 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     fig.add_artist(Line2D([px, px + 0.237], [topo_cred + 0.012] * 2, transform=fig.transFigure, color=COR_DIVISORIA, lw=0.6))
     # localização (centrada no Brasil)
     topo = min(0.40, yb - 0.04)
+    if mostrar.get("logo") and os.path.exists(LOGO_MAPA):
+        # logo logo abaixo da legenda, centrado com a localização, com o mesmo tamanho físico (0,75 pol.) em qualquer
+        # folha; a localização desce para baixo dele. Se não couberem os dois, fica só a localização.
+        lw_, lh_ = 0.75 / folha[0], 0.75 / folha[1]
+        topo_logo = min(yb - 0.03, 0.40 + lh_)
+        topo_loc = min(0.40, topo_logo - lh_ - 0.035)      # 0,035: espaço para o título "Localização"
+        if topo_loc - topo_cred - 0.035 >= 0.07:
+            lax = fig.add_axes([px + 0.12 - lw_ / 2, topo_logo - lh_, lw_, lh_])
+            lax.imshow(plt.imread(LOGO_MAPA), interpolation="lanczos")
+            lax.axis("off")
+            topo = topo_loc
     alt = min(topo - topo_cred - 0.035, 0.24)
     larg = alt * 0.2 / 0.22
     if alt >= 0.07:
