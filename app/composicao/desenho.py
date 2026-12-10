@@ -225,22 +225,29 @@ def _desenhar_camadas(ax, camadas, caixa, projetor):
     return itens, grupos
 
 
-def _empilhar_legendas(ax_leg, grupos, fig):
+def _empilhar_legendas(ax_leg, grupos, fig, tamanho=7.5, duas_colunas=False):
+    """Empilha os grupos da legenda de cima para baixo e devolve onde terminou (fração do eixo).
+    Com duas_colunas, grupos de 4 itens ou mais e nomes curtos ocupam duas colunas. A folga entre os grupos
+    é fixa na folha (não cresce com a altura do eixo) e fica menor quando a letra diminui."""
     y = 1.0
     rend = fig.canvas.get_renderer()
+    folga = (0.012 if tamanho >= 7.5 else 0.008) / ax_leg.get_position().height
     for titulo, itens in grupos:
         if not itens:
             continue
-        lg = ax_leg.legend(handles=itens, loc="upper left", bbox_to_anchor=(0, y), fontsize=7.5, frameon=False,
-                           title=titulo or None, title_fontproperties={"weight": "bold", "size": 8},
+        curtos = max(len(h.get_label()) for h in itens) <= 24
+        ncol = 2 if duas_colunas and len(itens) >= 4 and curtos else 1
+        lg = ax_leg.legend(handles=itens, loc="upper left", bbox_to_anchor=(0, y), fontsize=tamanho, frameon=False,
+                           title=titulo or None, title_fontproperties={"weight": "bold", "size": tamanho + 0.5},
+                           ncols=ncol, columnspacing=1.2,
                            labelspacing=0.55, borderpad=0, borderaxespad=0, handlelength=2.4, handletextpad=0.8,
                            alignment="left")
         ax_leg.add_artist(lg)
         ax_leg.legend_ = None                   # senão o último grupo é desenhado duas vezes (fica "em negrito")
         bb = lg.get_window_extent(rend).transformed(ax_leg.transAxes.inverted())
-        y = bb.y0 - 0.025
+        y = bb.y0 - folga
         _divisoria(ax_leg, y)                   # linha fina separando cada grupo da legenda
-        y -= 0.025
+        y -= folga
     return y
 
 
@@ -492,17 +499,77 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     fig.add_artist(Line2D([px, px + 0.237], [y - 0.002, y - 0.002], transform=fig.transFigure, color="#1a2731", lw=0.9))
     fig.text(px, y - 0.012, "Legenda", fontsize=9.5, fontweight="bold", va="top")
     y -= 0.042
-    BASE = 0.17
-    lgx = fig.add_axes([px, BASE, 0.237, max(y - BASE, 0.05)])
-    lgx.axis("off")
+    y_leg = y
+    # créditos: ancorados no pé da folha; desenhados antes da legenda, para ela saber até onde pode descer
+    fontes = montar_fontes(p.meta["genealogias"], [f for f, _ in d["camadas"]], comp.get("fontes_extra", ""))
+    if atrib_fundo:
+        fontes.append(atrib_fundo.replace("Mapa de fundo: ", "Fundo: "))
+    autor = comp.get("autor") or p.meta.get("autor", "")
+    if P.utm:
+        linhas = [f"Projeção Universal Transversa de Mercator (UTM), fuso {sis['fuso']}",
+                  f"Datum SIRGAS 2000 (EPSG:{sis['epsg']})"]
+    else:
+        linhas = ["Sistema de coordenadas geográficas", "Datum SIRGAS 2000 (EPSG:4674)"]
+    linhas += [textwrap.fill(("Fontes: " if i == 0 else "") + f, 62, subsequent_indent="  ") for i, f in enumerate(fontes)]
+    if autor:
+        linhas.append(f"Elaboração: {autor}, {comp.get('ano', '')}".rstrip(", "))
+    if comp.get("colaboracao"):
+        linhas.append(f"Colaboração: {comp['colaboracao']}")
+    linhas.append(f"Pessoas na genealogia: {num(d['total_pessoas'])}; no mapa: {num(d['pessoas_no_mapa'])}")
+    if comp.get("observacoes"):
+        linhas.append(textwrap.fill(comp["observacoes"], 62))
+    # dois blocos separados por uma linha: o sistema de coordenadas em cima, fontes e autoria embaixo
+    ren = fig.canvas.get_renderer()
+    topo_de = lambda t: t.get_window_extent(ren).transformed(fig.transFigure.inverted()).y1  # noqa: E731
+    cred = fig.text(px, caixa_mapa[1],   # última linha alinhada com a base da moldura do mapa
+                    "\n".join(linhas[2:]), fontsize=6.3, va="bottom", color="#333", linespacing=1.4)
+    y_sis = topo_de(cred) + 0.009
+    fig.add_artist(Line2D([px, px + 0.237], [y_sis] * 2, transform=fig.transFigure, color=COR_DIVISORIA, lw=0.6))
+    sis_txt = fig.text(px, y_sis + 0.009, "\n".join(linhas[:2]), fontsize=6.3, va="bottom", color="#333", linespacing=1.4)
+    topo_cred = topo_de(sis_txt)
+    fig.add_artist(Line2D([px, px + 0.237], [topo_cred + 0.012] * 2, transform=fig.transFigure, color=COR_DIVISORIA, lw=0.6))
+
+    # legenda: tenta caber no espaço entre o cabeçalho e os créditos (deixando lugar para o mapa de calor
+    # e para a localização); se não couber, passa para duas colunas, diminui a letra, tira a localização e,
+    # por último, deixa de fora os grupos do fim, sempre avisando
     pres = cont.groupby("genealogia").pessoas.sum() if len(cont) else pd.Series(dtype=int)
     itens_gen = [Line2D([], [], ls="", marker="o", ms=6.5, mfc=gens[g]["cor"], mec="white",
                         label=textwrap.shorten(gens[g]["nome"], 38, placeholder="…"))
                  for g in ordem_gen if g in pres.index] if mostrar.get("pontos", True) else []
     grupos = [("Genealogias (lugar de cada pessoa)", itens_gen),
               ("Fluxos entre gerações (pais → filhos)", leg_fluxo), *grupos_cam, (None, leg_ref)]   # limites e camadas de uma cor, sem título
-    ylg = _empilhar_legendas(lgx, grupos, fig)
-    yb = BASE + ylg * (y - BASE)
+    grupos = [g for g in grupos if g[1]]
+    piso = topo_cred + 0.03 + (0.09 if hm is not None else 0)
+    ESPACO_LOC = 0.07 + 0.075                      # localização mínima, com o título e as folgas
+    lgx = fig.add_axes([px, piso, 0.237, max(y_leg - piso, 0.05)])
+    fim_leg = lambda ylg: piso + ylg * (y_leg - piso)  # noqa: E731   (fração do eixo -> fração da folha)
+    avisos_leg = []
+    com_loc = True
+    for tamanho, duas, com_loc in [(7.5, False, True), (7.5, True, True), (6.5, True, True),
+                                   (7.5, False, False), (7.5, True, False), (6.5, True, False), (6, True, False)]:
+        lgx.cla()
+        lgx.axis("off")
+        yb = fim_leg(_empilhar_legendas(lgx, grupos, fig, tamanho, duas))
+        if yb >= piso + (ESPACO_LOC if com_loc else 0):
+            break
+    else:
+        fora = []
+        while len(grupos) > 1 and yb < piso:
+            # sai a última camada; os limites (grupo sem título, no fim) são pequenos e ficam até o fim
+            i = len(grupos) - 2 if grupos[-1][0] is None and len(grupos) > 2 else len(grupos) - 1
+            fora.append(grupos.pop(i))
+            lgx.cla()
+            lgx.axis("off")
+            yb = fim_leg(_empilhar_legendas(lgx, grupos, fig, tamanho, duas))
+        if fora:
+            nomes = ", ".join(t or "limites" for t, _ in reversed(fora))
+            avisos_leg.append(f"A legenda não coube inteira; ficaram de fora: {nomes}. "
+                              "Use a folha A3 ou mostre menos camadas.")
+    if not com_loc:
+        avisos_leg.append("Para a legenda caber, o mapinha de Localização ficou de fora.")
+    for a in avisos_leg:
+        if a not in bases.avisos:
+            bases.avisos.append(a)
     if hm is not None:
         fig.text(px, yb - 0.005, "Concentração de pessoas", fontsize=8, fontweight="bold", va="top")
         cax = fig.add_axes([px + 0.007, yb - 0.06, 0.19, 0.018])
@@ -525,39 +592,11 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
         cb.ax.tick_params(length=0)
         cb.outline.set_linewidth(0.5)
         yb -= 0.09
-    # créditos: ancorados no pé da folha; a localização ocupa o espaço que sobra entre a legenda e os créditos
-    fontes = montar_fontes(p.meta["genealogias"], [f for f, _ in d["camadas"]], comp.get("fontes_extra", ""))
-    if atrib_fundo:
-        fontes.append(atrib_fundo.replace("Mapa de fundo: ", "Fundo: "))
-    autor = comp.get("autor") or p.meta.get("autor", "")
-    if P.utm:
-        linhas = [f"Projeção Universal Transversa de Mercator (UTM), fuso {sis['fuso']}",
-                  f"Datum SIRGAS 2000 (EPSG:{sis['epsg']})"]
-    else:
-        linhas = ["Sistema de coordenadas geográficas", "Datum SIRGAS 2000 (EPSG:4674)"]
-    linhas += [textwrap.fill(("Fontes: " if i == 0 else "") + f, 62, subsequent_indent="  ") for i, f in enumerate(fontes)]
-    if autor:
-        linhas.append(f"Elaboração: {autor}, {comp.get('ano', '')}".rstrip(", "))
-    if comp.get("colaboracao"):
-        linhas.append(f"Colaboração: {comp['colaboracao']}")
-    linhas.append(f"Pessoas na genealogia: {num(d['total_pessoas'])}; no mapa: {num(d['pessoas_no_mapa'])}")
-    if comp.get("observacoes"):
-        linhas.append(textwrap.fill(comp["observacoes"], 62))
-    # créditos em dois blocos separados por uma linha: o sistema de coordenadas em cima, fontes e autoria embaixo
-    ren = fig.canvas.get_renderer()
-    topo_de = lambda t: t.get_window_extent(ren).transformed(fig.transFigure.inverted()).y1  # noqa: E731
-    cred = fig.text(px, caixa_mapa[1],   # última linha alinhada com a base da moldura do mapa
-                    "\n".join(linhas[2:]), fontsize=6.3, va="bottom", color="#333", linespacing=1.4)
-    y_sis = topo_de(cred) + 0.009
-    fig.add_artist(Line2D([px, px + 0.237], [y_sis] * 2, transform=fig.transFigure, color=COR_DIVISORIA, lw=0.6))
-    sis_txt = fig.text(px, y_sis + 0.009, "\n".join(linhas[:2]), fontsize=6.3, va="bottom", color="#333", linespacing=1.4)
-    topo_cred = topo_de(sis_txt)
-    fig.add_artist(Line2D([px, px + 0.237], [topo_cred + 0.012] * 2, transform=fig.transFigure, color=COR_DIVISORIA, lw=0.6))
     # localização (centrada no Brasil)
     topo = min(0.40, yb - 0.04)
     alt = min(topo - topo_cred - 0.035, 0.24)
     larg = alt * 0.2 / 0.22
-    if alt >= 0.07:
+    if com_loc and alt >= 0.07:
         loc = fig.add_axes([px + 0.12 - larg / 2, topo - alt, larg, alt])
         if pz is not None:
             am = pz[pz["CONTINENT"] == "South America"] if "CONTINENT" in pz.columns else pz
