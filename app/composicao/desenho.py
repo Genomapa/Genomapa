@@ -37,6 +37,7 @@ from .layout import FOLHAS, LAYOUT_PADRAO, montar_fontes, sugerir_titulo  # noqa
 # logo do GenoMapa que pode ir ao lado do título (para trocar o logo, basta trocar este arquivo)
 LOGO_MAPA = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))),
                          "web", "logo-mapa.png")
+NORTE_SETA = os.path.join(os.path.dirname(LOGO_MAPA), "norte.png")   # símbolo do norte (para trocar, basta trocar o arquivo)
 TRACO_PONTO = (0, (7, 2, 1.5, 2))
 ESTILO = dict(fronteira="#2b2b2b", mar="#b9d9ec", brasil="#fbfbf8", vizinhos="#ececec", estados="#5f5f5f", municipios="#c9c9c9",
               calor="YlOrRd")
@@ -242,7 +243,7 @@ def _divisoria(ax_leg, y):
                 solid_capstyle="butt")
 
 
-# Norte "flecha emplumada" (desenho em logo/norte/a-flecha-emplumada-v2.svg, quadro de 256 x 256,
+# Norte: o N vem do desenho em logo/norte/a-flecha-emplumada-v2.svg (quadro de 256 x 256,
 # com y crescendo para baixo, como no SVG). Só formas retas, para ficar igual no PNG, no PDF e no SVG.
 _NORTE_PRETO = [
     [(104, 8), (118, 8), (118, 60), (104, 60)],                    # N: haste esquerda
@@ -259,18 +260,24 @@ _NORTE_BRANCO = [(128, 72), (158, 136), (128, 122)]               # ponta, metad
 
 
 def _rosa_norte(ax):
-    """Norte em forma de flecha emplumada, com o N em cima. Fica num quadradinho próprio no canto do mapa,
+    """Norte: a seta de web/norte.png com o N em cima. Fica num quadradinho próprio no canto do mapa,
     para não deformar com a proporção do mapa; um halo branco o separa do fundo."""
     na = ax.inset_axes([0.01, 0.765, 0.085, 0.215], zorder=9)
     na.set_xlim(40, 216)
     na.set_ylim(252, 0)                       # y para baixo, igual ao SVG
     na.set_aspect("equal")
     na.axis("off")
-    for pts in _NORTE_PRETO + [_NORTE_BRANCO]:   # primeiro o halo branco de todas as peças, depois o desenho
+    for pts in _NORTE_PRETO[:3]:                 # o N: halo branco, depois o desenho
         na.add_patch(Polygon(pts, closed=True, fc="white", ec="white", lw=6, joinstyle="round"))
-    for pts in _NORTE_PRETO:
+    for pts in _NORTE_PRETO[:3]:
         na.add_patch(Polygon(pts, closed=True, fc="black", ec="black", lw=0.3, joinstyle="miter"))
-    na.add_patch(Polygon(_NORTE_BRANCO, closed=True, fc="white", ec="black", lw=0.8, joinstyle="miter"))
+    # a seta (web/norte.png, já com fundo transparente e contorno branco), abaixo do N
+    seta = plt.imread(NORTE_SETA)
+    larg = 170
+    alt = larg * seta.shape[0] / seta.shape[1]
+    na.imshow(seta, extent=(128 - larg / 2, 128 + larg / 2, 72 + alt, 72), interpolation="lanczos", zorder=3)
+    na.set_xlim(40, 216)
+    na.set_ylim(max(252, 76 + alt), 0)
     return na
 
 
