@@ -689,12 +689,10 @@ const plural = (n, um, varios) => `${num(n)} ${n === 1 ? um : varios}`;
 TELAS.associacoes = async (p) => {
   const item = (id, ico, tit) => `<button type="button" class="conf-item" data-ir="${id}">
       <span class="conf-ico">${icone(ico)}</span>
-      <span class="conf-txt"><span class="conf-tit">${tit}</span><span class="conf-num" data-num="${id}">…</span></span>
-      <span class="trilho" data-trilho="${id}" aria-hidden="true"></span></button>`;
+      <span class="conf-txt"><span class="conf-tit">${tit}</span><span class="conf-num" data-num="${id}">…</span></span></button>`;
   p.innerHTML = `<h1>Associações</h1><p class="dica">Nada entra no mapa por suposição: confira onde fica cada lugar e quem morava nele.</p>
     <section class="conferencia" aria-label="Andamento da conferência">
       ${item("lugares", "pino", "Onde fica cada lugar")}${item("cores", "cores", "Quem morava em cada lugar")}
-      <div class="conf-legenda"><span><i class="pt confirmada"></i>confirmado por você</span><span><i class="pt sugerida"></i>sugerido</span><span><i class="pt sem"></i>sem coordenada</span></div>
     </section>
     <div class="abas" role="tablist" aria-label="Partes da conferência">${ABAS_ASSOC.map(([id, nome, dica, ico]) =>
       `<button type="button" role="tab" id="aba-${id}" data-a="${id}" aria-controls="aba" title="${esc(dica)}">${icone(ico)}<span>${esc(nome)}</span></button>`).join("")}</div>
@@ -729,18 +727,14 @@ async function atualizarResumoAssoc() {
   const lgOk = lg.filter((l) => l.estado === "confirmada").length;
   const cr = cores.filter((c) => c.pessoas > 0 && c.lugar);
   const crOk = cr.filter((c) => c.confirmadas === c.pessoas).length;
-  // uma barrinha por lugar (ou por cor), na cor do seu estado, na mesma ordem das listas
-  const pinta = (id, itens, ok, total, rotulo) => {
-    const t = $(`[data-trilho=${id}]`), n = $(`[data-num=${id}]`);
-    if (!t) return;
-    t.innerHTML = itens.map((x) => `<i class="${x.estado}" title="${esc(x.nome)}"></i>`).join("");
+  const pinta = (id, ok, total, rotulo) => {
+    const n = $(`[data-num=${id}]`);
+    if (!n) return;
     n.innerHTML = total ? `<b>${ok}</b> de ${plural(total, rotulo[0], rotulo[1])}` : "nada a conferir ainda";
-    t.closest(".conf-item").classList.toggle("pronto", !!total && ok === total);
+    n.closest(".conf-item").classList.toggle("pronto", !!total && ok === total);
   };
-  pinta("lugares", lg.map((l) => ({ nome: l.nome, estado: l.estado === "confirmada" ? "confirmada" : l.lat != null ? "sugerida" : "sem" })),
-    lgOk, lg.length, ["lugar confirmado", "lugares confirmados"]);
-  pinta("cores", cr.map((c) => ({ nome: c.nome_legenda, estado: c.confirmadas === c.pessoas ? "confirmada" : "sugerida" })),
-    crOk, cr.length, ["cor confirmada", "cores confirmadas"]);
+  pinta("lugares", lgOk, lg.length, ["lugar confirmado", "lugares confirmados"]);
+  pinta("cores", crOk, cr.length, ["cor confirmada", "cores confirmadas"]);
   const r = $("#as-resumo");
   if (!r) return;
   const faltam = [lg.length - lgOk && plural(lg.length - lgOk, "localização", "localizações"), cr.length - crOk && plural(cr.length - crOk, "cor", "cores")].filter(Boolean);
