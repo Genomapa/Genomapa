@@ -83,9 +83,9 @@ Você também pode preencher atributos de cada elemento, como nome, tipo, perío
 
 ![Etapa Associações](img/tela_associacoes.png)
 
-No alto aparece uma barra de progresso com quanto já foi conferido. São quatro abas:
+No alto, dois cartões mostram quanto já foi conferido (por exemplo, "6 de 6 lugares confirmados"). São quatro abas:
 
-- **Lugares:** onde fica cada lugar. Clique em **Procurar coordenadas**. As sugestões vêm, nesta ordem, dos seus arquivos, das terras indígenas da FUNAI, dos municípios do IBGE e do OpenStreetMap. Lugares com o mesmo nome muito longe dos demais (mais de 700 km) são descartados, para evitar confusão entre homônimos. Para corrigir, escolha outra sugestão ou digite `latitude, longitude`, por exemplo `-27.761, -53.011`. Dá para copiar as coordenadas do Google Maps clicando com o botão direito no local.
+- **Lugares:** onde fica cada lugar. Clique em **Procurar coordenadas**. As sugestões vêm, nesta ordem, dos seus arquivos, das terras indígenas da FUNAI, dos municípios do IBGE e do OpenStreetMap. Lugares com o mesmo nome muito longe dos demais (mais de 700 km) são descartados, para evitar confusão entre homônimos. Para corrigir, escolha outra sugestão, digite `latitude, longitude` (por exemplo `-27.761, -53.011`; dá para copiar do Google Maps clicando com o botão direito no local) ou clique em **Marcar no mapa** e depois no ponto onde fica o lugar: a coordenada é preenchida sozinha. Confira e clique em **Confirmar**. Para desistir da marcação, aperte **Esc**.
 - **Cores:** qual lugar cada cor do GenoPro indica. Confira se a leitura automática está certa.
 - **Pessoas:** exceções, pessoa por pessoa, por exemplo alguém pintado com a cor errada.
 - **Terras e áreas:** liga uma genealogia ou família a uma área, linha ou ponto das suas camadas, como uma terra indígena ou um local histórico. Use **Escolher no mapa** para clicar direto na feição.
@@ -98,7 +98,7 @@ Aqui você escolhe a aparência do mapa:
 
 - a **cor de cada genealogia**;
 - as **cores das camadas** (KMZ, KML, shapefile e as camadas de referência);
-- **o que aparece no mapa**: pontos, fluxos entre gerações, concentração (mapa de calor), nomes dos lugares e limites municipais.
+- **o que aparece no mapa**: pontos, fluxos entre gerações, concentração (mapa de calor), nomes dos lugares, limites municipais e o **logo do GenoMapa** acima do título.
 
 Para cada camada, em **Colorir**, você escolhe:
 
@@ -123,18 +123,24 @@ Desenhe o **retângulo de enquadramento** (o frame): ele define a área que vai 
 
 ## 8. Composição
 
-Aqui você preenche os textos da folha: título, subtítulo, região, período, autoria, colaboração, outras fontes e observações. Depois, clique em **Salvar e ver prévia**. A prévia mostra **exatamente** o que será exportado.
+Aqui você preenche os textos da folha: título, subtítulo, região, período, autoria, colaboração, outras fontes e observações. Também escolhe:
+
+- o **tamanho da folha**: **A4 paisagem** (padrão) ou **A3 paisagem**, que dá mais espaço para mapas com muitas camadas. As duas têm a mesma proporção, então o enquadramento continua valendo;
+- se o **mapa de localização** (Brasil) entra no painel. Desmarque para sobrar mais espaço para a legenda.
+
+Depois, clique em **Salvar e ver prévia**. A prévia mostra **exatamente** o que será exportado.
 
 ![Etapa Composição](img/tela_composicao.png)
 
 A folha já vem com:
 
-- **legenda** dividida em grupos (genealogias, fluxos, camadas e limites), com linhas separando cada grupo;
-- **norte** em forma de flecha, no canto superior esquerdo;
-- **escala** no canto inferior esquerdo;
+- **título e subtítulo** centralizados no alto do painel, com o logo do GenoMapa se você ligou a opção na Simbologia;
+- **legenda** dividida em grupos (genealogias, fluxos, camadas e limites), com linhas separando cada grupo. Com muitas camadas, ela passa para duas colunas e diminui a letra para caber; se mesmo assim não couber, tira o mapa de localização e, por último, deixa de fora as últimas camadas, sempre com um aviso. Ela nunca fica por cima dos créditos;
+- **norte** com a seta do GenoMapa, no canto superior esquerdo;
+- **escala gráfica** no canto inferior esquerdo, com um trecho dividido à esquerda do zero para medir distâncias pequenas (por exemplo 25 · 0 · 25 km), e a escala numérica em cima;
 - **mapa de localização**;
 - **limites**: o internacional em traço e ponto, e o contorno do Brasil, dos estados e dos municípios do IBGE, que casam entre si;
-- **créditos** com a lista de fontes, montada a partir das camadas e genealogias usadas, alinhados ao quadro do mapa.
+- **créditos** com o sistema de coordenadas separado por uma linha e a lista de fontes, montada a partir das camadas e genealogias usadas, alinhados ao quadro do mapa.
 
 No rodapé aparece quantas pessoas da genealogia estão no mapa.
 
