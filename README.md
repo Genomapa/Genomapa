@@ -52,10 +52,10 @@ O passo a passo completo, com imagens, está no **[Guia de uso](docs/GUIA.md)**.
 No GenoPro, muitos pesquisadores marcam **o lugar de cada pessoa pela cor do ícone**, e a legenda diz qual cor é qual lugar. O GenoMapa:
 
 1. **lê essa convenção** e descobre o lugar de cada pessoa;
-2. **localiza cada lugar** no mapa, usando os seus arquivos KMZ/KML, as bases da FUNAI e do IBGE e o OpenStreetMap. Nada entra no mapa sem a sua conferência;
+2. **localiza cada lugar** no mapa, usando os seus arquivos KMZ/KML, as bases da FUNAI e do IBGE e o OpenStreetMap, ou o ponto que você marcar no mapa. Nada entra no mapa sem a sua conferência;
 3. **traça os fluxos** do lugar dos pais ao lugar dos filhos, com a espessura proporcional ao número de pessoas;
 4. **calcula a concentração** de pessoas no território (mapa de calor);
-5. **monta a folha do mapa**, com título, legenda, escala, norte, localização e fontes, e exporta tudo. O sistema de coordenadas é escolhido sozinho: SIRGAS 2000 em graus ou, em mapas locais, SIRGAS 2000 / UTM.
+5. **monta a folha do mapa**, em A4 ou A3, com título, legenda, escala, norte, localização e fontes, e exporta tudo. A legenda se ajusta ao espaço quando há muitas camadas. O sistema de coordenadas é escolhido sozinho: SIRGAS 2000 em graus ou, em mapas locais, SIRGAS 2000 / UTM.
 
 Você também pode trazer, com um clique, **camadas de referência** oficiais para a região do seu mapa: Terras Indígenas (FUNAI), Unidades de Conservação (MMA), hidrelétricas e reservatórios (ANEEL) e processos minerários (ANM). E pode colorir qualquer camada pelos valores de um campo, por exemplo a fase de cada terra indígena.
 
