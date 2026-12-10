@@ -1,6 +1,6 @@
 /* GenoMapa — interface (assistente em etapas + mapa MapLibre). Sem etapa de compilação. */
 "use strict";
-const VERSAO_INTERFACE = "0.3.2";
+const VERSAO_INTERFACE = "0.4.0";
 
 // ------------------------------------------------------------------ utilidades
 const $ = (s, r = document) => r.querySelector(s);
@@ -236,6 +236,12 @@ function ligarEventosMapa() {
   const pop = new maplibregl.Popup({ closeButton: true, maxWidth: "320px" });
   mapa.on("click", (e) => {
     if (E.modo === "frame") return;
+    if (E.modo === "ponto") {
+      const cb = E.aoMarcar;
+      pararMarcacao();
+      cb?.(e.lngLat.lat, e.lngLat.lng);
+      return;
+    }
     if (E.modo === "escolher") {
       const f = feicaoSob(e.point);
       if (!f) return aviso("Aqui não há nenhuma área, linha ou ponto das suas camadas. Clique em cima de uma delas.", true);
@@ -268,7 +274,11 @@ function ligarEventosMapa() {
     mapa.getCanvas().style.cursor = f ? "pointer" : "";
     realcar(f ? { type: "Feature", geometry: f.geometry, properties: {} } : null);
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && E.modo === "escolher") pararEscolha(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (E.modo === "escolher") pararEscolha();
+    if (E.modo === "ponto") pararMarcacao();
+  });
   for (const id of ["lugares", "fluxos"]) {
     mapa.on("mouseenter", id, () => (mapa.getCanvas().style.cursor = "pointer"));
     mapa.on("mouseleave", id, () => (mapa.getCanvas().style.cursor = ""));
@@ -339,6 +349,22 @@ function pararEscolha() {
   realcar(null); faixaMapa(null); ajustarCamadasEtapa();
   E.aoMudarEscolha?.();
 }
+// Marcar no mapa onde fica um lugar (etapa Associações): o clique só preenche a coordenada;
+// a pessoa ainda confere e clica em Confirmar.
+function iniciarMarcacao(nome, aoMarcar) {
+  pararEscolha(); pararMarcacao();
+  E.modo = "ponto"; E.aoMarcar = aoMarcar;
+  mapa.getCanvasContainer().classList.add("desenhando");
+  faixaMapa(`Clique no mapa onde fica ${nome}. Aproxime o mapa antes, se precisar.`, "Cancelar (Esc)", pararMarcacao);
+  E.aoMudarMarcacao?.();
+}
+function pararMarcacao() {
+  if (E.modo !== "ponto") return;
+  E.modo = null; E.aoMarcar = null;
+  mapa.getCanvasContainer().classList.remove("desenhando");
+  faixaMapa(null);
+  const f = E.aoMudarMarcacao; E.aoMudarMarcacao = null; f?.();
+}
 async function salvarFrame(ext) {
   const r = await api("PUT", U("/frame"), { extensao: ext });
   E.projeto.frame = r.frame; desenharFrame(r.frame);
@@ -369,7 +395,7 @@ function rodape(proxima) {
 }
 async function irPara(etapa) {
   if (E.modo === "frame") pararDesenho();
-  pararEscolha(); realcar(null);
+  pararEscolha(); pararMarcacao(); realcar(null);
   E.etapa = etapa; desenharEtapas(); ajustarCamadasEtapa();
   $("#previa").hidden = etapa !== "composicao" ? true : $("#previa").hidden;
   const p = $("#painel"); p.innerHTML = ""; p.scrollTop = 0;
@@ -663,12 +689,10 @@ const plural = (n, um, varios) => `${num(n)} ${n === 1 ? um : varios}`;
 TELAS.associacoes = async (p) => {
   const item = (id, ico, tit) => `<button type="button" class="conf-item" data-ir="${id}">
       <span class="conf-ico">${icone(ico)}</span>
-      <span class="conf-txt"><span class="conf-tit">${tit}</span><span class="conf-num" data-num="${id}">…</span></span>
-      <span class="trilho" data-trilho="${id}" aria-hidden="true"></span></button>`;
+      <span class="conf-txt"><span class="conf-tit">${tit}</span><span class="conf-num" data-num="${id}">…</span></span></button>`;
   p.innerHTML = `<h1>Associações</h1><p class="dica">Nada entra no mapa por suposição: confira onde fica cada lugar e quem morava nele.</p>
     <section class="conferencia" aria-label="Andamento da conferência">
       ${item("lugares", "pino", "Onde fica cada lugar")}${item("cores", "cores", "Quem morava em cada lugar")}
-      <div class="conf-legenda"><span><i class="pt confirmada"></i>confirmado por você</span><span><i class="pt sugerida"></i>sugerido</span><span><i class="pt sem"></i>sem coordenada</span></div>
     </section>
     <div class="abas" role="tablist" aria-label="Partes da conferência">${ABAS_ASSOC.map(([id, nome, dica, ico]) =>
       `<button type="button" role="tab" id="aba-${id}" data-a="${id}" aria-controls="aba" title="${esc(dica)}">${icone(ico)}<span>${esc(nome)}</span></button>`).join("")}</div>
@@ -703,18 +727,14 @@ async function atualizarResumoAssoc() {
   const lgOk = lg.filter((l) => l.estado === "confirmada").length;
   const cr = cores.filter((c) => c.pessoas > 0 && c.lugar);
   const crOk = cr.filter((c) => c.confirmadas === c.pessoas).length;
-  // uma barrinha por lugar (ou por cor), na cor do seu estado, na mesma ordem das listas
-  const pinta = (id, itens, ok, total, rotulo) => {
-    const t = $(`[data-trilho=${id}]`), n = $(`[data-num=${id}]`);
-    if (!t) return;
-    t.innerHTML = itens.map((x) => `<i class="${x.estado}" title="${esc(x.nome)}"></i>`).join("");
+  const pinta = (id, ok, total, rotulo) => {
+    const n = $(`[data-num=${id}]`);
+    if (!n) return;
     n.innerHTML = total ? `<b>${ok}</b> de ${plural(total, rotulo[0], rotulo[1])}` : "nada a conferir ainda";
-    t.closest(".conf-item").classList.toggle("pronto", !!total && ok === total);
+    n.closest(".conf-item").classList.toggle("pronto", !!total && ok === total);
   };
-  pinta("lugares", lg.map((l) => ({ nome: l.nome, estado: l.estado === "confirmada" ? "confirmada" : l.lat != null ? "sugerida" : "sem" })),
-    lgOk, lg.length, ["lugar confirmado", "lugares confirmados"]);
-  pinta("cores", cr.map((c) => ({ nome: c.nome_legenda, estado: c.confirmadas === c.pessoas ? "confirmada" : "sugerida" })),
-    crOk, cr.length, ["cor confirmada", "cores confirmadas"]);
+  pinta("lugares", lgOk, lg.length, ["lugar confirmado", "lugares confirmados"]);
+  pinta("cores", crOk, cr.length, ["cor confirmada", "cores confirmadas"]);
   const r = $("#as-resumo");
   if (!r) return;
   const faltam = [lg.length - lgOk && plural(lg.length - lgOk, "localização", "localizações"), cr.length - crOk && plural(cr.length - crOk, "cor", "cores")].filter(Boolean);
@@ -753,7 +773,7 @@ function nomeFonte(fonte) {
 
 async function abaLugares(d) {
   E.lugares = await api("GET", U("/lugares"));
-  d.innerHTML = `<p class="dica">Para cada lugar, escolha a sugestão certa ou digite a coordenada, e clique em Confirmar. Clique no nome para ver o lugar no mapa.</p>
+  d.innerHTML = `<p class="dica">Para cada lugar, escolha a sugestão certa, digite a coordenada ou marque o ponto no mapa, e clique em Confirmar. Clique no nome para ver o lugar no mapa.</p>
     <div class="linha-botoes busca-linha"><button class="pri com-ico" id="lg-buscar">${icone("busca")}Procurar coordenadas</button>
       <label class="check"><input type="checkbox" id="lg-internet" ${E.buscaInternet === false ? "" : "checked"}> procurar também na internet (FUNAI, IBGE, OpenStreetMap)</label></div>
     <div id="lg-massa" class="linha-botoes massa"></div>
@@ -817,11 +837,11 @@ async function abaLugares(d) {
       <div class="ctl">
         <select aria-label="Sugestões de localização para ${esc(l.nome)}">${cands.map((c, i) => `<option value="${i}" ${i === idx ? "selected" : ""}>${esc(c.rotulo.split(" — ")[0])} · ${esc(nomeFonte(c.fonte))}${c.dist ? ` · a ${num(Math.round(c.dist))} km do centro da região` : ""}</option>`).join("")}
           <option value="-1" ${idx < 0 ? "selected" : ""}>${cands.length ? "Outra localização (digitar abaixo)" : "Nenhuma sugestão: digite abaixo"}</option></select>
-        <div class="ctl-linha"><input value="${esc(atual)}" placeholder="-27.76, -53.01" inputmode="decimal" aria-label="Latitude e longitude de ${esc(l.nome)}" aria-describedby="${idErro}"><button class="peq">Confirmar</button></div>
+        <div class="ctl-linha"><input value="${esc(atual)}" placeholder="-27.76, -53.01" inputmode="decimal" aria-label="Latitude e longitude de ${esc(l.nome)}" aria-describedby="${idErro}"><button type="button" class="peq com-ico marcar" title="Clicar no mapa onde fica ${esc(l.nome)}">${icone("pino")}<span>Marcar no mapa</span></button><button class="peq confirmar">Confirmar</button></div>
         <div class="erro-campo" id="${idErro}" hidden></div>
       </div>
       <div class="dica fonte">${l.fonte ? `Localização atual: ${esc(nomeFonte(l.fonte))}${deArquivo(l) ? ` (${esc(l.fonte.replace(/^seu arquivo \(|\)$/g, ""))})` : ""}` : "Ainda sem localização."}</div>`;
-    const [sel, inp, bt, erro] = [$("select", div), $("input", div), $(".ctl-linha button", div), $(".erro-campo", div)];
+    const [sel, inp, bt, erro, bMarcar] = [$("select", div), $("input", div), $(".ctl-linha .confirmar", div), $(".erro-campo", div), $(".ctl-linha .marcar", div)];
     let insistir = null;   // coordenada que já recebeu um alerta de distância: o segundo clique confirma
     const mostrarErro = (msg) => { erro.textContent = msg || ""; erro.hidden = !msg; inp.setAttribute("aria-invalid", msg ? "true" : "false"); };
     const previa = (lat, lon) => { realcar({ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: {} }); mapa.flyTo({ center: [lon, lat], zoom: Math.max(mapa.getZoom(), 8) }); };
@@ -836,6 +856,18 @@ async function abaLugares(d) {
     };
     inp.onchange = () => { const v = lerCoordenada(inp.value); if (v.lat != null) previa(v.lat, v.lon); };
     inp.onkeydown = (e) => { if (e.key === "Enter") bt.click(); };
+    bMarcar.onclick = () => {
+      if (E.modo === "ponto" && E.marcando === l.id) { pararMarcacao(); return; }
+      iniciarMarcacao(l.nome, (lat, lon) => {
+        sel.value = "-1"; mostrarErro(null); insistir = null; bt.textContent = "Confirmar";
+        inp.value = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+        realcar({ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: {} });
+        aviso(`Ponto marcado para ${l.nome}. Confira e clique em Confirmar.`);
+        bt.focus();
+      });
+      E.marcando = l.id; div.classList.add("marcando"); $("span", bMarcar).textContent = "Cancelar marcação";
+      E.aoMudarMarcacao = () => { E.marcando = null; div.classList.remove("marcando"); $("span", bMarcar).textContent = "Marcar no mapa"; };
+    };
     div.onmouseenter = () => { if (l.lat != null && E.modo == null) realcar({ type: "Feature", geometry: { type: "Point", coordinates: [l.lon, l.lat] }, properties: {} }); };
     div.onmouseleave = () => { if (!div.contains(document.activeElement)) realcar(null); };
     $(".nome-lugar", div).onclick = () => { if (l.lat != null) { previa(l.lat, l.lon); } else { aviso(`${l.nome} ainda não tem localização.`); inp.focus(); } };
@@ -1070,6 +1102,7 @@ TELAS.simbologia = async (p) => {
     <label class="check"><input type="checkbox" data-m="nomes" ${m.nomes ? "checked" : ""}> Nomes dos lugares</label>
     <label class="check"><input type="checkbox" data-m="municipios" ${m.municipios ? "checked" : ""}> Limites municipais (IBGE)</label>
     <label class="check"><input type="checkbox" data-m="so_confirmadas" ${m.so_confirmadas ? "checked" : ""}> Usar só associações confirmadas</label>
+    <label class="check"><input type="checkbox" data-m="logo" ${m.logo ? "checked" : ""}> Logo do GenoMapa acima do título</label>
     <h2>Camadas</h2><p class="dica">Cada camada começa com a simbologia do próprio arquivo. Você pode trocar as cores aqui (vale para todas as feições da camada) ou voltar ao estilo do arquivo.</p><div id="sb-cam"></div>`;
   const pal = E.config.paleta;
   const gdiv = $("#sb-gens", p);
@@ -1151,7 +1184,7 @@ TELAS.enquadramento = async (p) => {
   PROPORCAO.valor = comp.proporcao;
   E.camadas = await api("GET", U("/camadas"));
   const fr = E.projeto.frame;
-  p.innerHTML = `<h1>Mapa e enquadramento</h1><p class="dica">Navegue pelo mapa (zoom, arrastar, clique para ver atributos). Depois desenhe o retângulo com a área que vai para o mapa final. A proporção do retângulo é a da área do mapa na folha A4, então o que você enquadra é exatamente o que sai.</p>
+  p.innerHTML = `<h1>Mapa e enquadramento</h1><p class="dica">Navegue pelo mapa (zoom, arrastar, clique para ver atributos). Depois desenhe o retângulo com a área que vai para o mapa final. A proporção do retângulo é a da área do mapa na folha (igual em A4 e A3), então o que você enquadra é exatamente o que sai.</p>
     <div class="linha-botoes"><button class="pri" id="fr-desenhar">Desenhar enquadramento</button><button class="sec" id="fr-auto">Usar área dos lugares</button><button class="sec" id="fr-ver">Ir até o frame</button></div>
     <p id="fr-info" class="dica"></p>
     <h2>Camadas visíveis</h2><div id="fr-cam"></div>`;
@@ -1178,6 +1211,7 @@ TELAS.enquadramento = async (p) => {
 // 8. Composição ----------------------------------------------------------
 TELAS.composicao = async (p) => {
   const c = await api("GET", U("/composicao"));
+  E.folha = c.folha;
   p.innerHTML = `<h1>Composição</h1><p class="dica">Textos do mapa final. Título vazio = título sugerido. As fontes das camadas e das genealogias entram sozinhas; aqui você acrescenta outras.</p>
     <label class="campo">Título<input data-c="titulo" value="${esc(c.titulo)}" placeholder="${esc(c.titulo_sugerido)}"></label>
     <label class="campo">Subtítulo<input data-c="subtitulo" value="${esc(c.subtitulo)}"></label>
@@ -1191,6 +1225,11 @@ TELAS.composicao = async (p) => {
       ${[["auto", "Automático (recomendado)"], ["geo", "SIRGAS 2000 — coordenadas geográficas (graus)"], ["utm", "SIRGAS 2000 / UTM (metros)"]]
         .map(([k, n]) => `<option value="${k}" ${k === (c.sistema || "auto") ? "selected" : ""}>${n}</option>`).join("")}</select>
       <small class="dica" id="cp-sistema">No automático, mapas locais (até 150 km) que cabem num fuso saem em UTM; os demais, em graus.</small></label>
+    <label class="campo">Tamanho da folha<select data-c="folha">
+      ${[["A4 paisagem", "A4 paisagem (padrão)"], ["A3 paisagem", "A3 paisagem (mais espaço para a legenda, bom para muitas camadas)"]]
+        .map(([k, n]) => `<option value="${k}" ${k === (c.folha || "A4 paisagem") ? "selected" : ""}>${n}</option>`).join("")}</select>
+      <small class="dica">As duas folhas têm a mesma proporção: o enquadramento continua valendo.</small></label>
+    <label class="check"><input type="checkbox" id="cp-loc" ${c.mostrar?.localizacao !== false ? "checked" : ""}> Mapa de localização (Brasil) no painel. Desmarque para sobrar mais espaço para a legenda.</label>
     <label class="campo">Outras fontes (uma por linha)<textarea data-c="fontes_extra">${esc(c.fontes_extra)}</textarea></label>
     <label class="campo">Observações<textarea data-c="observacoes">${esc(c.observacoes)}</textarea></label>
     <div class="linha-botoes"><button class="pri" id="cp-previa">Salvar e ver prévia</button></div>
@@ -1198,7 +1237,9 @@ TELAS.composicao = async (p) => {
   $("#cp-previa").onclick = async () => {
     const corpo = {};
     $$("[data-c]", p).forEach((i) => (corpo[i.dataset.c] = i.dataset.c === "ano" ? parseInt(i.value || "0", 10) : i.value));
+    corpo.mostrar = { localizacao: $("#cp-loc").checked };
     await api("PATCH", U("/composicao"), corpo);
+    E.folha = corpo.folha;
     $("#base-mapa").value = corpo.fundo; trocarBase(corpo.fundo);
     mostrarPrevia();
   };
@@ -1219,7 +1260,7 @@ async function mostrarPrevia() {
     if (img.dataset.url) URL.revokeObjectURL(img.dataset.url);
     img.dataset.url = URL.createObjectURL(await r.blob());
     img.src = img.dataset.url;
-    st.textContent = "Prévia da folha (A4 paisagem) — é exatamente o que será exportado";
+    st.textContent = `Prévia da folha (${E.folha || "A4 paisagem"}) — é exatamente o que será exportado`;
     if (avisos) aviso(avisos, true);
   } catch (e) { st.textContent = "Não foi possível desenhar a prévia: " + e.message; }
   finally { img.classList.remove("carregando"); }

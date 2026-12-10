@@ -10,7 +10,7 @@ authors:
 version: "0.2.0"
 date-released: "2026-12-07"
 license: GPL-3.0-or-later
-repository-code: "https://github.com/raffaelgodoy/Genomapa"
+repository-code: "https://github.com/Genomapa/Genomapa"
 keywords: [genealogia, cartografia, antropologia, GenoPro, povos indígenas, SIG]
 identifiers:
   - type: other

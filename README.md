@@ -102,7 +102,7 @@ No app do seu banco, escolha PIX, depois "Pagar com chave", e cole a chave. A ch
 
 ## Como citar
 
-> GODOY, Rafael Dias Franco de; GÓES, Paulo Roberto Homem de. **GenoMapa**: mapas a partir de genealogias. Programa de computador. Registro INPI BR 51 2026 011156-0, 2026. Disponível em: <https://github.com/raffaelgodoy/Genomapa>.
+> GODOY, Rafael Dias Franco de; GÓES, Paulo Roberto Homem de. **GenoMapa**: mapas a partir de genealogias. Programa de computador. Registro INPI BR 51 2026 011156-0, 2026. Disponível em: <https://github.com/Genomapa/Genomapa>.
 
 O arquivo [`CITATION.cff`](CITATION.cff) também permite copiar a citação pelo botão **Cite this repository**, ao lado direito desta página.
 

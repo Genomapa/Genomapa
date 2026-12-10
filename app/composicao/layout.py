@@ -5,8 +5,8 @@ FOLHAS = {"A4 paisagem": (11.69, 8.27), "A3 paisagem": (16.54, 11.69)}
 
 # caixas em fração da folha: [esquerda, base, largura, altura]
 LAYOUT_PADRAO = {
-    "mapa": [0.05, 0.08, 0.66, 0.84],
-    "painel": [0.735, 0.08, 0.245, 0.85],      # título, legenda, localização e créditos, de cima para baixo
+    "mapa": [0.035, 0.05, 0.68, 0.9],
+    "painel": [0.748, 0.05, 0.237, 0.9],      # título, legenda, localização e créditos, de cima para baixo
 }
 
 
