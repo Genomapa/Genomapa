@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import sys
 import textwrap
 import warnings
 
@@ -32,6 +34,9 @@ from ..geo import sistema  # noqa: E402
 from ..simbologia import atributo as AT  # noqa: E402
 from .layout import FOLHAS, LAYOUT_PADRAO, montar_fontes, sugerir_titulo  # noqa: E402
 
+# logo do GenoMapa que pode ir acima do título (para trocar o logo, basta trocar este arquivo)
+LOGO_MAPA = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))),
+                         "web", "logo-mapa.png")
 TRACO_PONTO = (0, (7, 2, 1.5, 2))
 ESTILO = dict(fronteira="#2b2b2b", mar="#b9d9ec", brasil="#fbfbf8", vizinhos="#ececec", estados="#5f5f5f", municipios="#c9c9c9",
               calor="YlOrRd")
@@ -469,8 +474,17 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     categorias = {f["categoria"] for f, _ in d["camadas"]}
     titulo = comp.get("titulo") or sugerir_titulo(p.meta["genealogias"], mostrar, categorias)
     t1 = textwrap.fill(titulo, 26)
-    fig.text(px, 0.93, t1, fontsize=12.5, fontweight="bold", va="top", linespacing=1.2)
-    y = 0.93 - 0.031 * (t1.count("\n") + 1) - 0.006
+    ytit = 0.93
+    if mostrar.get("logo") and os.path.exists(LOGO_MAPA):
+        # logo acima do título, com o mesmo tamanho físico (0,75 pol.) em qualquer folha
+        lado = 0.75
+        lw_, lh_ = lado / folha[0], lado / folha[1]
+        lax = fig.add_axes([px, ytit - lh_, lw_, lh_])
+        lax.imshow(plt.imread(LOGO_MAPA), interpolation="lanczos")
+        lax.axis("off")
+        ytit -= lh_ + 0.014
+    fig.text(px, ytit, t1, fontsize=12.5, fontweight="bold", va="top", linespacing=1.2)
+    y = ytit - 0.031 * (t1.count("\n") + 1) - 0.006
     sub = " · ".join(x for x in (comp.get("subtitulo"), comp.get("regiao"), comp.get("periodo")) if x)
     if sub:
         s1 = textwrap.fill(sub, 40)
