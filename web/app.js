@@ -1102,7 +1102,7 @@ TELAS.simbologia = async (p) => {
     <label class="check"><input type="checkbox" data-m="nomes" ${m.nomes ? "checked" : ""}> Nomes dos lugares</label>
     <label class="check"><input type="checkbox" data-m="municipios" ${m.municipios ? "checked" : ""}> Limites municipais (IBGE)</label>
     <label class="check"><input type="checkbox" data-m="so_confirmadas" ${m.so_confirmadas ? "checked" : ""}> Usar só associações confirmadas</label>
-    <label class="check"><input type="checkbox" data-m="logo" ${m.logo ? "checked" : ""}> Logo do GenoMapa ao lado do título</label>
+    <label class="check"><input type="checkbox" data-m="logo" ${m.logo ? "checked" : ""}> Logo do GenoMapa acima do título</label>
     <h2>Camadas</h2><p class="dica">Cada camada começa com a simbologia do próprio arquivo. Você pode trocar as cores aqui (vale para todas as feições da camada) ou voltar ao estilo do arquivo.</p><div id="sb-cam"></div>`;
   const pal = E.config.paleta;
   const gdiv = $("#sb-gens", p);

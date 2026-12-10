@@ -34,7 +34,7 @@ from ..geo import sistema  # noqa: E402
 from ..simbologia import atributo as AT  # noqa: E402
 from .layout import FOLHAS, LAYOUT_PADRAO, montar_fontes, sugerir_titulo  # noqa: E402
 
-# logo do GenoMapa que pode ir ao lado do título (para trocar o logo, basta trocar este arquivo)
+# logo do GenoMapa que pode ir acima do título (para trocar o logo, basta trocar este arquivo)
 LOGO_MAPA = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))),
                          "web", "logo-mapa.png")
 NORTE_SETA = os.path.join(os.path.dirname(LOGO_MAPA), "norte.png")   # símbolo do norte (para trocar, basta trocar o arquivo)
@@ -467,41 +467,33 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     px = LAYOUT_PADRAO["painel"][0]
     categorias = {f["categoria"] for f, _ in d["camadas"]}
     titulo = comp.get("titulo") or sugerir_titulo(p.meta["genealogias"], mostrar, categorias)
-    com_logo = mostrar.get("logo") and os.path.exists(LOGO_MAPA)
-    if com_logo:
+    # cabeçalho centrado no painel: logo (opcional), título e subtítulo, a partir do topo da moldura do mapa
+    meio = px + 0.237 / 2
+    y = caixa_mapa[1] + caixa_mapa[3] + 0.006
+    if mostrar.get("logo") and os.path.exists(LOGO_MAPA):
         img_logo = plt.imread(LOGO_MAPA)
         # logo: 0,7 pol. de largura em qualquer folha; a altura segue a proporção da imagem
         lw_ = 0.7 / folha[0]
         lh_ = 0.7 * img_logo.shape[0] / img_logo.shape[1] / folha[1]
-        # com o logo à direita, o título quebra em linhas que caibam no espaço até ele (medido, não estimado)
-        limite = px + 0.237 - lw_ - 0.008
-        for n in range(26, 9, -1):
-            t1 = textwrap.fill(titulo, n)
-            tt = fig.text(px, 0.93, t1, fontsize=12.5, fontweight="bold", va="top", linespacing=1.2)
-            if tt.get_window_extent(fig.canvas.get_renderer()).transformed(fig.transFigure.inverted()).x1 <= limite:
-                break
-            tt.remove()
-    else:
-        t1 = textwrap.fill(titulo, 26)
-        fig.text(px, 0.93, t1, fontsize=12.5, fontweight="bold", va="top", linespacing=1.2)
-    y = 0.93 - 0.031 * (t1.count("\n") + 1) - 0.006
-    if com_logo:
-        # logo à direita do título, alinhado pelo topo e pela borda direita do painel;
-        # se o título for mais baixo que o logo, o resto desce até o pé do logo
-        lax = fig.add_axes([px + 0.237 - lw_, 0.934 - lh_, lw_, lh_])
+        lax = fig.add_axes([meio - lw_ / 2, y - lh_, lw_, lh_])
         lax.imshow(img_logo, interpolation="lanczos")
         lax.axis("off")
-        y = min(y, 0.934 - lh_ - 0.006)
+        y -= lh_ + 0.014
+    t1 = textwrap.fill(titulo, 26)
+    fig.text(meio, y, t1, fontsize=12.5, fontweight="bold", va="top", ha="center", multialignment="center",
+             linespacing=1.2)
+    y -= 0.031 * (t1.count("\n") + 1) + 0.006
     sub = " · ".join(x for x in (comp.get("subtitulo"), comp.get("regiao"), comp.get("periodo")) if x)
     if sub:
         s1 = textwrap.fill(sub, 40)
-        fig.text(px, y, s1, fontsize=8.5, va="top", color="#333", linespacing=1.3)
+        fig.text(meio, y, s1, fontsize=8.5, va="top", ha="center", multialignment="center", color="#333",
+                 linespacing=1.3)
         y -= 0.022 * (s1.count("\n") + 1) + 0.008
     fig.add_artist(Line2D([px, px + 0.237], [y - 0.002, y - 0.002], transform=fig.transFigure, color="#1a2731", lw=0.9))
     fig.text(px, y - 0.012, "Legenda", fontsize=9.5, fontweight="bold", va="top")
     y -= 0.042
     BASE = 0.17
-    lgx = fig.add_axes([px, BASE, 0.245, max(y - BASE, 0.05)])
+    lgx = fig.add_axes([px, BASE, 0.237, max(y - BASE, 0.05)])
     lgx.axis("off")
     pres = cont.groupby("genealogia").pessoas.sum() if len(cont) else pd.Series(dtype=int)
     itens_gen = [Line2D([], [], ls="", marker="o", ms=6.5, mfc=gens[g]["cor"], mec="white",
@@ -551,9 +543,15 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     linhas.append(f"Pessoas na genealogia: {num(d['total_pessoas'])}; no mapa: {num(d['pessoas_no_mapa'])}")
     if comp.get("observacoes"):
         linhas.append(textwrap.fill(comp["observacoes"], 62))
+    # créditos em dois blocos separados por uma linha: o sistema de coordenadas em cima, fontes e autoria embaixo
+    ren = fig.canvas.get_renderer()
+    topo_de = lambda t: t.get_window_extent(ren).transformed(fig.transFigure.inverted()).y1  # noqa: E731
     cred = fig.text(px, caixa_mapa[1],   # última linha alinhada com a base da moldura do mapa
-                    "\n".join(linhas), fontsize=6.3, va="bottom", color="#333", linespacing=1.4)
-    topo_cred = cred.get_window_extent(fig.canvas.get_renderer()).transformed(fig.transFigure.inverted()).y1
+                    "\n".join(linhas[2:]), fontsize=6.3, va="bottom", color="#333", linespacing=1.4)
+    y_sis = topo_de(cred) + 0.009
+    fig.add_artist(Line2D([px, px + 0.237], [y_sis] * 2, transform=fig.transFigure, color=COR_DIVISORIA, lw=0.6))
+    sis_txt = fig.text(px, y_sis + 0.009, "\n".join(linhas[:2]), fontsize=6.3, va="bottom", color="#333", linespacing=1.4)
+    topo_cred = topo_de(sis_txt)
     fig.add_artist(Line2D([px, px + 0.237], [topo_cred + 0.012] * 2, transform=fig.transFigure, color=COR_DIVISORIA, lw=0.6))
     # localização (centrada no Brasil)
     topo = min(0.40, yb - 0.04)
