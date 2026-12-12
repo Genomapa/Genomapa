@@ -63,6 +63,7 @@ def dados_mapa(pid: str):
                                            cor=cores.get(x.genealogia, "#444"), genealogia=nomes_g.get(x.genealogia))))
     return limpar(dict(lugares=dict(type="FeatureCollection", features=pts),
                        fluxos=dict(type="FeatureCollection", features=fl),
+                       espessura=p.meta["composicao"]["mostrar"].get("fluxos_espessura", "normal"),
                        resumo=dict(total=d["total_pessoas"], no_mapa=d["pessoas_no_mapa"], fluxos=d["resumo_fluxos"])))
 
 

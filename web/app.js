@@ -204,7 +204,15 @@ async function atualizarLugaresMapa() {
   const d = await api("GET", U("/mapa"));
   mapa.getSource("lugares").setData(d.lugares);
   mapa.getSource("fluxos").setData(d.fluxos);
+  E.espessuraFluxos = d.espessura; ajustarEspessuraFluxos();
   return d;
+}
+// espessura dos fluxos escolhida na Simbologia: multiplica a largura proporcional às pessoas (igual ao mapa final)
+const ESPESSURA_FLUXOS = { fina: 0.5, normal: 1, grossa: 1.5 };
+function ajustarEspessuraFluxos() {
+  if (!mapaPronto || !mapa.getLayer("fluxos")) return;
+  const f = ESPESSURA_FLUXOS[E.espessuraFluxos] || 1;
+  mapa.setPaintProperty("fluxos", "line-width", ["interpolate", ["linear"], ["get", "pessoas"], 1, 1.2 * f, 10, 4 * f, 50, 8 * f]);
 }
 function desenharFrame(ext) {
   const f = ext ? [{ type: "Feature", geometry: { type: "Polygon", coordinates: [[[ext[0], ext[1]], [ext[2], ext[1]], [ext[2], ext[3]], [ext[0], ext[3]], [ext[0], ext[1]]]] } }] : [];
@@ -1095,6 +1103,9 @@ TELAS.simbologia = async (p) => {
     <h2>O que aparece no mapa</h2>
     <label class="check"><input type="checkbox" data-m="pontos" ${m.pontos ? "checked" : ""}> Lugares das pessoas (pontos na cor da genealogia)</label>
     <label class="check"><input type="checkbox" data-m="fluxos" ${m.fluxos ? "checked" : ""}> Fluxos entre gerações (pais → filhos)</label>
+    <label class="campo sub-opcao">Espessura das linhas de fluxo<select data-ms="fluxos_espessura">
+      ${[["fina", "Fina (bom para mapas com muitos fluxos)"], ["normal", "Normal"], ["grossa", "Grossa"]]
+        .map(([k, n]) => `<option value="${k}" ${k === (m.fluxos_espessura || "normal") ? "selected" : ""}>${n}</option>`).join("")}</select></label>
     <label class="check"><input type="checkbox" data-m="calor" ${m.calor ? "checked" : ""}> Concentração de pessoas (mapa de calor)</label>
     <label class="campo sub-opcao">Legenda do mapa de calor<select data-ms="calor_legenda">
       ${[["texto", "Menos pessoas → mais pessoas"], ["numero", "Números (quantidade de pessoas)"]]
@@ -1119,7 +1130,10 @@ TELAS.simbologia = async (p) => {
   if (!(E.projeto.genealogias || []).length) gdiv.innerHTML = `<div class="vazio">Nenhuma genealogia.</div>`;
   $$("select[data-ms]", p).forEach((c) => (c.onchange = async () => {
     await api("PATCH", U("/composicao"), { mostrar: { [c.dataset.ms]: c.value } });
-    aviso("Legenda do mapa de calor salva. Ela aparece na prévia da Composição.");
+    if (c.dataset.ms === "fluxos_espessura") {
+      E.espessuraFluxos = c.value; ajustarEspessuraFluxos();
+      aviso("Espessura dos fluxos salva. Vale para este mapa e para o mapa final.");
+    } else aviso("Legenda do mapa de calor salva. Ela aparece na prévia da Composição.");
   }));
   $$("input[data-m]", p).forEach((c) => (c.onchange = async () => {
     await api("PATCH", U("/composicao"), { mostrar: { [c.dataset.m]: c.checked } });

@@ -46,6 +46,9 @@ num = lambda n: f"{n:,}".replace(",", ".")
 
 
 # ------------------------------------------------------------------ dados
+# espessura das linhas de fluxo escolhida na Simbologia (multiplica a largura proporcional às pessoas)
+ESPESSURA_FLUXOS = {"fina": 0.5, "normal": 1.0, "grossa": 1.5}
+
 def dados_do_mapa(p) -> dict:
     """Junta, do projeto, tudo o que o mapa desenha."""
     comp = p.meta["composicao"]
@@ -402,14 +405,15 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     leg_fluxo = []
     if mostrar.get("fluxos") and len(fl):
         nmax = fl.pessoas.max()
-        larg = lambda n: 0.7 + 3.8 * math.sqrt(n / nmax)
+        fator = ESPESSURA_FLUXOS.get(mostrar.get("fluxos_espessura"), 1.0)
+        larg = lambda n: fator * (0.7 + 3.8 * math.sqrt(n / nmax))
         for r in fl.sort_values("pessoas").itertuples():
             if r.origem not in lg.index or r.destino not in lg.index:
                 continue
             a, b = lg.loc[r.origem], lg.loc[r.destino]
             w = larg(r.pessoas)
             ax.add_patch(FancyArrowPatch((a.px, a.py), (b.px, b.py), connectionstyle="arc3,rad=0.22",
-                                         arrowstyle="-|>", mutation_scale=6 + 2.2 * w, lw=w,
+                                         arrowstyle="-|>", mutation_scale=5 + 2.2 * w, lw=w,
                                          color=gens.get(r.genealogia, {}).get("cor", "#444"), alpha=0.72, zorder=6,
                                          shrinkA=4, shrinkB=5))
         vals = sorted({max(1, int(round(v))) for v in (nmax, nmax / 4, 1)}, reverse=True)

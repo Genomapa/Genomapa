@@ -98,7 +98,7 @@ Aqui você escolhe a aparência do mapa:
 
 - a **cor de cada genealogia**;
 - as **cores das camadas** (KMZ, KML, shapefile e as camadas de referência);
-- **o que aparece no mapa**: pontos, fluxos entre gerações, concentração (mapa de calor), nomes dos lugares, limites municipais e o **logo do GenoMapa** acima do título.
+- **o que aparece no mapa**: pontos, fluxos entre gerações, concentração (mapa de calor), nomes dos lugares, limites municipais e o **logo do GenoMapa** acima do título (ligado por padrão nos projetos novos; desmarque se não quiser).
 
 Para cada camada, em **Colorir**, você escolhe:
 
@@ -106,6 +106,8 @@ Para cada camada, em **Colorir**, você escolhe:
 - **um campo do arquivo**, por exemplo "situação" ou "fase". Cada valor ganha uma cor (dá para trocar cada uma), e a legenda do mapa final mostra todos eles.
 
 Clique em **Aplicar cores**. **Voltar às cores do arquivo** desfaz a troca e usa as cores que vieram do Google Earth ou do arquivo.
+
+Logo abaixo dos fluxos, escolha a **espessura das linhas de fluxo**: **Fina**, **Normal** ou **Grossa**. Em mapas com muitos fluxos, a fina deixa o mapa mais limpo. A escolha vale para o mapa da tela, o mapa final e a legenda.
 
 Se ligar a **concentração de pessoas** (mapa de calor), escolha logo abaixo como a legenda aparece no mapa final: **Menos pessoas → mais pessoas**, mais fácil de ler, ou **Números**, com a quantidade de pessoas.
 
@@ -134,7 +136,7 @@ Depois, clique em **Salvar e ver prévia**. A prévia mostra **exatamente** o qu
 
 A folha já vem com:
 
-- **título e subtítulo** centralizados no alto do painel, com o logo do GenoMapa se você ligou a opção na Simbologia;
+- **título e subtítulo** centralizados no alto do painel, com o logo do GenoMapa (opção da Simbologia, ligada por padrão);
 - **legenda** dividida em grupos (genealogias, fluxos, camadas e limites), com linhas separando cada grupo. Com muitas camadas, ela passa para duas colunas e diminui a letra para caber; se mesmo assim não couber, tira o mapa de localização e, por último, deixa de fora as últimas camadas, sempre com um aviso. Ela nunca fica por cima dos créditos;
 - **norte** com a seta do GenoMapa, no canto superior esquerdo;
 - **escala gráfica** no canto inferior esquerdo, com um trecho dividido à esquerda do zero para medir distâncias pequenas (por exemplo 25 · 0 · 25 km), e a escala numérica em cima;
