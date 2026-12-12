@@ -118,6 +118,10 @@ input.campo-livre + .rolagem { margin-top: 8px; }
 .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 .check { display: flex; gap: 8px; align-items: center; margin: 7px 0; font-size: 13.5px; }
 .campo.sub-opcao { margin: 2px 0 10px 26px; max-width: 320px; }
+.check.sub-opcao { margin-left: 26px; }
+.linha-campos.sub-opcao { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; margin: 2px 0 4px 26px; max-width: 320px; }
+.linha-campos.sub-opcao .campo { margin: 0; }
+p.dica.sub-opcao { margin: 4px 0 12px 26px; max-width: 320px; font-size: 12.5px; }
 input[type=checkbox], input[type=radio] { accent-color: var(--destaque); width: 15px; height: 15px; }
 input[type=range] { accent-color: var(--destaque); }
 

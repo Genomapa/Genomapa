@@ -269,7 +269,8 @@ function ligarEventosMapa() {
       html = `<b>${esc(p.nome)}</b> — ${num(p.pessoas)} pessoa(s) ${selo(p.estado)}<br>` +
         det.map((x) => `<span class="amostra ponto" style="background:${esc(x.cor)}"></span> ${esc(x.genealogia)}: ${num(x.pessoas)}`).join("<br>");
     } else if (f.layer.id === "fluxos") {
-      html = `<b>${esc(p.origem)} → ${esc(p.destino)}</b><br>${num(p.pessoas)} pessoa(s) — ${esc(p.genealogia)}`;
+      html = `<b>${esc(p.origem)} → ${esc(p.destino)}</b><br>${num(p.pessoas)} pessoa(s) — ${esc(p.genealogia)}` +
+        (p.decada && p.decada !== "null" ? `<br>Nascidos em ${esc(p.decada)}` : "");
     } else {
       const c = E.camadas.find((x) => `c-${x.id}` === f.source);
       html = `<small>${esc(c?.nome_legenda || "")}</small>${tabelaAtributos(p)}`;
@@ -1098,6 +1099,18 @@ TELAS.simbologia = async (p) => {
   E.camadas = await api("GET", U("/camadas"));
   E.projeto = await api("GET", U(""));
   const m = comp.mostrar;
+  const rf = (await api("GET", U("/mapa"))).resumo.fluxos || {};
+  const decadas = rf.decadas || [];
+  const opDec = (k, vazio) => `<option value="">${vazio}</option>` +
+    decadas.map((d) => `<option value="${d}" ${String(m[k] ?? "") === String(d) ? "selected" : ""}>${d}–${d + 9}</option>`).join("");
+  const blocoDecadas = decadas.length ? `
+    <label class="check sub-opcao"><input type="checkbox" data-m="fluxos_decadas" ${m.fluxos_decadas ? "checked" : ""}> Colorir os fluxos pela década de nascimento do filho</label>
+    <div class="sub-opcao linha-campos">
+      <label class="campo">Fluxos a partir de<select data-ms="fluxos_de">${opDec("fluxos_de", "o início")}</select></label>
+      <label class="campo">até<select data-ms="fluxos_ate">${opDec("fluxos_ate", "o fim")}</select></label>
+    </div>
+    <p class="dica sub-opcao">${num(rf.com_data)} de ${num(rf.com_deslocamento)} pessoas que mudaram de lugar têm ano de nascimento no GenoPro. Ao escolher um período, os fluxos sem data ficam de fora. Para um mapa por período, escolha o período, exporte e repita.</p>`
+    : `<p class="dica sub-opcao">Para ver os fluxos por década, preencha a data de nascimento das pessoas no GenoPro.</p>`;
   p.innerHTML = `<h1>Simbologia</h1><p class="dica">A cor representa a genealogia — não o lugar. Uma mesma genealogia aparece em vários lugares, e várias genealogias podem dividir o mesmo lugar.</p>
     <h2>Cores das genealogias</h2><div id="sb-gens"></div>
     <h2>O que aparece no mapa</h2>
@@ -1106,6 +1119,7 @@ TELAS.simbologia = async (p) => {
     <label class="campo sub-opcao">Espessura das linhas de fluxo<select data-ms="fluxos_espessura">
       ${[["fina", "Fina (bom para mapas com muitos fluxos)"], ["normal", "Normal"], ["grossa", "Grossa"]]
         .map(([k, n]) => `<option value="${k}" ${k === (m.fluxos_espessura || "normal") ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+    ${blocoDecadas}
     <label class="check"><input type="checkbox" data-m="calor" ${m.calor ? "checked" : ""}> Concentração de pessoas (mapa de calor)</label>
     <label class="campo sub-opcao">Legenda do mapa de calor<select data-ms="calor_legenda">
       ${[["texto", "Menos pessoas → mais pessoas"], ["numero", "Números (quantidade de pessoas)"]]
@@ -1133,6 +1147,9 @@ TELAS.simbologia = async (p) => {
     if (c.dataset.ms === "fluxos_espessura") {
       E.espessuraFluxos = c.value; ajustarEspessuraFluxos();
       aviso("Espessura dos fluxos salva. Vale para este mapa e para o mapa final.");
+    } else if (c.dataset.ms === "fluxos_de" || c.dataset.ms === "fluxos_ate") {
+      await atualizarLugaresMapa();
+      aviso("Período dos fluxos salvo. Vale para este mapa e para o mapa final.");
     } else aviso("Legenda do mapa de calor salva. Ela aparece na prévia da Composição.");
   }));
   $$("input[data-m]", p).forEach((c) => (c.onchange = async () => {

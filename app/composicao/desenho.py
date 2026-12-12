@@ -27,7 +27,7 @@ from matplotlib.patches import FancyArrowPatch, Polygon, Rectangle  # noqa: E402
 from matplotlib.transforms import ScaledTranslation  # noqa: E402
 from shapely.geometry import box  # noqa: E402
 
-from ..genealogia.fluxos import fluxos_entre_geracoes, lugar_principal  # noqa: E402
+from ..genealogia.fluxos import SEM_DATA, fluxos_entre_geracoes, lugar_principal  # noqa: E402
 from ..geo import bases  # noqa: E402
 from ..geo import fundo as fundo_mapa  # noqa: E402
 from ..geo import sistema  # noqa: E402
@@ -48,6 +48,43 @@ num = lambda n: f"{n:,}".replace(",", ".")
 # ------------------------------------------------------------------ dados
 # espessura das linhas de fluxo escolhida na Simbologia (multiplica a largura proporcional às pessoas)
 ESPESSURA_FLUXOS = {"fina": 0.5, "normal": 1.0, "grossa": 1.5}
+COR_SEM_DATA = "#9a9a9a"
+
+
+def _decada(v):
+    """Década escolhida na Simbologia ("1920", 1920, "" ou None) → int ou None."""
+    try:
+        return int(v) // 10 * 10 if v not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def periodo_fluxos(mostrar) -> tuple[int | None, int | None]:
+    de, ate = _decada(mostrar.get("fluxos_de")), _decada(mostrar.get("fluxos_ate"))
+    if de is not None and ate is not None and de > ate:
+        de, ate = ate, de
+    return de, ate
+
+
+def cores_decadas(decadas) -> dict:
+    """Uma cor por década, da mais antiga (azul-escuro) à mais recente (laranja); sem data em cinza."""
+    cm = matplotlib.colormaps["plasma"]
+    ds = sorted(d for d in decadas if d != SEM_DATA)
+    cores = {d: matplotlib.colors.to_hex(cm(0.05 + 0.75 * (i / max(len(ds) - 1, 1)))) for i, d in enumerate(ds)}
+    cores[SEM_DATA] = COR_SEM_DATA
+    return cores
+
+
+def rotulo_decada(d) -> str:
+    return "sem data" if d == SEM_DATA else f"{d}–{d + 9}"
+
+
+def texto_periodo(de, ate) -> str:
+    if de is None and ate is None:
+        return ""
+    if de is not None and ate is not None:
+        return f"{de}–{ate + 9}" if de != ate else f"{de}–{de + 9}"
+    return f"a partir de {de}" if de is not None else f"até {ate + 9}"
 
 def dados_do_mapa(p) -> dict:
     """Junta, do projeto, tudo o que o mapa desenha."""
@@ -64,7 +101,9 @@ def dados_do_mapa(p) -> dict:
     gen = pessoas.set_index("id").genealogia
     cont = (pd.DataFrame(dict(lugar=lp.values, genealogia=lp.index.map(gen)))
             .groupby(["lugar", "genealogia"]).size().rename("pessoas").reset_index())
-    fl, resumo_fl = fluxos_entre_geracoes(p.t["vinculos"], pl[pl.lugar.isin(lg.id)], pessoas, so_conf)
+    de, ate = periodo_fluxos(comp["mostrar"])
+    fl, resumo_fl = fluxos_entre_geracoes(p.t["vinculos"], pl[pl.lugar.isin(lg.id)], pessoas, so_conf,
+                                          por_decada=bool(comp["mostrar"].get("fluxos_decadas")), de=de, ate=ate)
     cam = p.t["camadas"]
     vis = cam[cam.visivel].sort_values("ordem")
     camadas = [(r._asdict(), p.feicoes[p.feicoes.camada == r.id]) for r in vis.itertuples(index=False)]
@@ -402,22 +441,31 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
 
     # fluxos entre gerações: curvas com seta, cor da genealogia, espessura ∝ pessoas
     fl = d["fluxos"]
-    leg_fluxo = []
+    leg_fluxo, leg_decadas = [], []
     if mostrar.get("fluxos") and len(fl):
         nmax = fl.pessoas.max()
         fator = ESPESSURA_FLUXOS.get(mostrar.get("fluxos_espessura"), 1.0)
         larg = lambda n: fator * (0.7 + 3.8 * math.sqrt(n / nmax))
+        por_dec = "decada" in fl.columns
+        cores_dec = cores_decadas(d["resumo_fluxos"]["decadas"]) if por_dec else {}   # a mesma cor em qualquer período
+        # mesmo caminho em mais de uma década (ou genealogia): cada um com uma curva, para não ficarem por cima
+        fl = fl.assign(curva=fl.sort_values("decada" if por_dec else "genealogia").groupby(["origem", "destino"]).cumcount())
         for r in fl.sort_values("pessoas").itertuples():
             if r.origem not in lg.index or r.destino not in lg.index:
                 continue
             a, b = lg.loc[r.origem], lg.loc[r.destino]
             w = larg(r.pessoas)
-            ax.add_patch(FancyArrowPatch((a.px, a.py), (b.px, b.py), connectionstyle="arc3,rad=0.22",
+            ax.add_patch(FancyArrowPatch((a.px, a.py), (b.px, b.py), connectionstyle=f"arc3,rad={0.22 + 0.12 * r.curva:.2f}",
                                          arrowstyle="-|>", mutation_scale=5 + 2.2 * w, lw=w,
-                                         color=gens.get(r.genealogia, {}).get("cor", "#444"), alpha=0.72, zorder=6,
+                                         color=cores_dec[r.decada] if por_dec else gens.get(r.genealogia, {}).get("cor", "#444"),
+                                         alpha=0.72, zorder=6,
                                          shrinkA=4, shrinkB=5))
         vals = sorted({max(1, int(round(v))) for v in (nmax, nmax / 4, 1)}, reverse=True)
         leg_fluxo = [Line2D([], [], color="#555555", lw=larg(v), label=f"{v} pessoa{'s' if v > 1 else ''}") for v in vals]
+        if por_dec:
+            ordem_dec = sorted(cores_dec, key=lambda d: (d == SEM_DATA, d))
+            leg_decadas = [Line2D([], [], color=cores_dec[d], lw=3, label=rotulo_decada(d))
+                           for d in ordem_dec if d in set(fl.decada)]
 
     # pontos: um marcador por genealogia em cada lugar (lado a lado quando há mais de uma)
     dentro = lg[(lg.px > X0) & (lg.px < X1) & (lg.py > Y0) & (lg.py < Y1)]
@@ -541,7 +589,9 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
                         label=textwrap.shorten(gens[g]["nome"], 38, placeholder="…"))
                  for g in ordem_gen if g in pres.index] if mostrar.get("pontos", True) else []
     grupos = [("Genealogias (lugar de cada pessoa)", itens_gen),
-              ("Fluxos entre gerações (pais → filhos)", leg_fluxo), *grupos_cam, (None, leg_ref)]   # limites e camadas de uma cor, sem título
+              (f"Fluxos (pais → filhos), {per}" if (per := texto_periodo(*periodo_fluxos(mostrar)))
+               else "Fluxos entre gerações (pais → filhos)", leg_fluxo),
+              ("Década de nascimento do filho", leg_decadas), *grupos_cam, (None, leg_ref)]   # limites e camadas de uma cor, sem título
     grupos = [g for g in grupos if g[1]]
     piso = topo_cred + 0.03 + (0.09 if hm is not None else 0)
     ESPACO_LOC = 0.07 + 0.075                      # localização mínima, com o título e as folgas

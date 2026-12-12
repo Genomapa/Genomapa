@@ -109,6 +109,13 @@ Clique em **Aplicar cores**. **Voltar às cores do arquivo** desfaz a troca e us
 
 Logo abaixo dos fluxos, escolha a **espessura das linhas de fluxo**: **Fina**, **Normal** ou **Grossa**. Em mapas com muitos fluxos, a fina deixa o mapa mais limpo. A escolha vale para o mapa da tela, o mapa final e a legenda.
 
+**Fluxos por década.** Se as pessoas têm data de nascimento no GenoPro, aparecem mais duas opções abaixo dos fluxos. O ano de cada fluxo é o do nascimento do filho:
+
+- **Colorir os fluxos pela década de nascimento do filho:** cada década ganha uma cor, da mais antiga (azul-escuro) à mais recente (laranja), e a legenda do mapa final mostra as décadas. Fluxos de pessoas sem data ficam em cinza, como "sem data".
+- **Fluxos a partir de … até …:** mostra só os fluxos desse período. Para fazer um mapa por período, escolha o período, exporte e repita com o próximo. Cada década mantém a mesma cor em todos os mapas, e o período aparece no título da legenda. Ao escolher um período, os fluxos sem data ficam de fora.
+
+Logo abaixo, o GenoMapa diz quantas das pessoas que mudaram de lugar têm data de nascimento.
+
 Se ligar a **concentração de pessoas** (mapa de calor), escolha logo abaixo como a legenda aparece no mapa final: **Menos pessoas → mais pessoas**, mais fácil de ler, ou **Números**, com a quantidade de pessoas.
 
 Os **limites municipais** vêm desligados nos projetos novos, para o mapa ficar mais limpo. Marque a opção se quiser vê-los.

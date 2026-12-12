@@ -1,5 +1,12 @@
 # O que mudou em cada versão
 
+## [Ainda não lançado]
+
+### Mapa final
+- **Fluxos por década:** na Simbologia, os fluxos podem ser coloridos pela década de nascimento do filho, com a legenda das décadas no mapa final. Cada década tem sempre a mesma cor.
+- **Período dos fluxos:** escolha de que década até que década os fluxos aparecem, para fazer um mapa por período. O período entra no título da legenda.
+- Fluxos no mesmo caminho em décadas ou genealogias diferentes agora ficam lado a lado, sem um cobrir o outro.
+
 ## [0.4.1] - 2026-12-12
 
 ### Mapa final

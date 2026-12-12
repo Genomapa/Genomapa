@@ -4,7 +4,7 @@ from fastapi import APIRouter
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from ..composicao.desenho import dados_do_mapa, desenhar
+from ..composicao.desenho import cores_decadas, dados_do_mapa, desenhar, rotulo_decada
 from ..composicao.layout import proporcao_mapa, sugerir_titulo
 from ..exportacao.exportar import exportar
 from .comum import limpar, projeto
@@ -55,12 +55,16 @@ def dados_mapa(pid: str):
                                         detalhe=[dict(genealogia=nomes_g.get(g, g), cor=cores.get(g), pessoas=int(n))
                                                  for g, n in zip(cg.genealogia, cg.pessoas)])))
     fl = []
+    por_dec = "decada" in d["fluxos"].columns
+    cores_dec = cores_decadas(d["resumo_fluxos"]["decadas"]) if por_dec else {}
     for x in d["fluxos"].itertuples():
         if x.origem in lg.index and x.destino in lg.index:
             a, b = lg.loc[x.origem], lg.loc[x.destino]
             fl.append(dict(type="Feature", geometry=dict(type="LineString", coordinates=[[a.lon, a.lat], [b.lon, b.lat]]),
                            properties=dict(origem=a.nome, destino=b.nome, pessoas=int(x.pessoas),
-                                           cor=cores.get(x.genealogia, "#444"), genealogia=nomes_g.get(x.genealogia))))
+                                           cor=cores_dec[x.decada] if por_dec else cores.get(x.genealogia, "#444"),
+                                           decada=rotulo_decada(x.decada) if por_dec else None,
+                                           genealogia=nomes_g.get(x.genealogia))))
     return limpar(dict(lugares=dict(type="FeatureCollection", features=pts),
                        fluxos=dict(type="FeatureCollection", features=fl),
                        espessura=p.meta["composicao"]["mostrar"].get("fluxos_espessura", "normal"),

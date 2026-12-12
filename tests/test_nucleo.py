@@ -168,3 +168,22 @@ def test_fundo_no_mapa_final(projeto, arquivos, tmp_path, monkeypatch):
     assert pedidos and all(p[0] == "topo" for p in pedidos)
     assert not [a for a in r["avisos"] if "fundo" in a]
     assert (tmp_path / "m.png").exists()
+
+
+def test_fluxos_por_decada():
+    import pandas as pd
+    from app.genealogia.fluxos import SEM_DATA, ano_de, fluxos_entre_geracoes
+    assert ano_de("03 Nov 1921") == 1921 and ano_de("abt 1920") == 1920 and ano_de("05/03/1920") == 1920
+    assert ano_de("") is None and ano_de(None) is None
+    vinc = pd.DataFrame(dict(familia=["f", "f", "f", "f"], pessoa=["pai", "a", "b", "c"],
+                             papel=["genitor", "filho", "filho", "filho"]))
+    pl = pd.DataFrame(dict(pessoa=["pai", "a", "b", "c"], lugar=["x", "y", "y", "y"], papel="referencia",
+                           estado="confirmada"))
+    pes = pd.DataFrame(dict(id=["pai", "a", "b", "c"], genealogia="g", nascimento=["1900", "1951", "1972", ""]))
+    fl, r = fluxos_entre_geracoes(vinc, pl, pes)
+    assert len(fl) == 1 and fl.iloc[0].pessoas == 3                  # sem décadas: um fluxo só, como antes
+    assert r["decadas"] == [1950, 1970] and r["com_data"] == 2 and r["com_deslocamento"] == 3
+    fl, _ = fluxos_entre_geracoes(vinc, pl, pes, por_decada=True)
+    assert dict(zip(fl.decada, fl.pessoas)) == {1950: 1, 1970: 1, SEM_DATA: 1}
+    fl, _ = fluxos_entre_geracoes(vinc, pl, pes, de=1960, ate=1990)   # período: só 1970, sem os sem data
+    assert len(fl) == 1 and fl.iloc[0].pessoas == 1

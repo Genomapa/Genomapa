@@ -6,6 +6,8 @@ Os fluxos não são guardados: são recalculados sempre que os vínculos pessoa�
 """
 from __future__ import annotations
 
+import re
+
 import pandas as pd
 
 # ordem de preferência para "onde a pessoa está" quando há mais de um vínculo
@@ -23,8 +25,22 @@ def lugar_principal(pessoa_lugar: pd.DataFrame, so_confirmadas: bool) -> pd.Seri
     return pl.drop_duplicates("pessoa").set_index("pessoa").lugar
 
 
-def fluxos_entre_geracoes(vinculos, pessoa_lugar, pessoas, so_confirmadas=True):
-    """DataFrame (origem, destino, genealogia, pessoas) + resumo com quantos ficaram de fora e por quê."""
+SEM_DATA = -1   # década dos fluxos de filhos sem ano de nascimento
+
+
+def ano_de(texto) -> int | None:
+    """Ano de uma data do GenoPro, em qualquer formato ("1921", "03 Nov 1921", "abt 1920", "1920-05-03")."""
+    for a in re.findall(r"(?<!\d)(\d{4})(?!\d)", str(texto or "")):
+        if 1000 <= int(a) <= 2100:
+            return int(a)
+    return None
+
+
+def fluxos_entre_geracoes(vinculos, pessoa_lugar, pessoas, so_confirmadas=True, por_decada=False, de=None, ate=None):
+    """DataFrame (origem, destino, genealogia, pessoas[, decada]) + resumo com quantos ficaram de fora e por quê.
+
+    A década de um fluxo é a do nascimento do filho. por_decada separa os fluxos por década (coluna decada,
+    SEM_DATA quando o filho não tem ano); de/ate (décadas, inclusive) deixam só os fluxos desse período."""
     lp = lugar_principal(pessoa_lugar, so_confirmadas)
     gen = vinculos[vinculos.papel == "genitor"][["familia", "pessoa"]].rename(columns={"pessoa": "genitor"})
     fil = vinculos[vinculos.papel == "filho"][["familia", "pessoa"]].rename(columns={"pessoa": "filho"})
@@ -34,15 +50,25 @@ def fluxos_entre_geracoes(vinculos, pessoa_lugar, pessoas, so_confirmadas=True):
     com_ambos = pares.dropna(subset=["origem", "destino"])
     moveu = com_ambos[com_ambos.origem != com_ambos.destino]
     gmap = pessoas.set_index("id").genealogia
-    moveu = moveu.assign(genealogia=moveu.filho.map(gmap))
-    fl = (moveu.groupby(["origem", "destino", "genealogia"]).filho.nunique()
+    anos = pessoas.set_index("id").nascimento.map(ano_de) if "nascimento" in pessoas else pd.Series(dtype=object)
+    moveu = moveu.assign(genealogia=moveu.filho.map(gmap),
+                         decada=moveu.filho.map(anos).map(lambda a: SEM_DATA if pd.isna(a) else int(a) // 10 * 10))
+    decadas = sorted(int(d) for d in moveu.decada.unique() if d != SEM_DATA)
+    com_data = int(moveu[moveu.decada != SEM_DATA].filho.nunique())
+    if de is not None or ate is not None:
+        moveu = moveu[(moveu.decada != SEM_DATA) & (moveu.decada >= (de if de is not None else -10**6))
+                      & (moveu.decada <= (ate if ate is not None else 10**6))]
+    chave = ["origem", "destino", "genealogia"] + (["decada"] if por_decada else [])
+    fl = (moveu.groupby(chave).filho.nunique()
           .rename("pessoas").reset_index().sort_values("pessoas", ascending=False))
     resumo = dict(
         filhos=int(len(filhos)),
         sem_lugar_do_filho=int(sum(1 for f in filhos if f not in lp.index)),
         sem_lugar_dos_pais=int(pares[pares.destino.notna()].groupby("filho").origem.apply(lambda s: s.isna().all()).sum()),
         ficaram_no_mesmo_lugar=int(com_ambos[com_ambos.origem == com_ambos.destino].filho.nunique()),
-        com_deslocamento=int(moveu.filho.nunique()),
+        com_deslocamento=int(com_ambos[com_ambos.origem != com_ambos.destino].filho.nunique()),
+        com_data=com_data,
+        decadas=decadas,
     )
     return fl, resumo
 
