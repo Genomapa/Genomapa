@@ -1,6 +1,6 @@
 # O que mudou em cada versão
 
-## [Ainda não lançado]
+## [0.4.1] - 2026-12-12
 
 ### Mapa final
 - **Espessura dos fluxos:** na Simbologia, escolha linhas de fluxo finas, normais ou grossas. As finas deixam mais limpo o mapa com muitos fluxos. Vale para o mapa da tela, o mapa final e a legenda.
