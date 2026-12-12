@@ -39,7 +39,7 @@ COMPOSICAO_PADRAO = dict(
     titulo="", subtitulo="", periodo="", regiao="", autor="", ano=dt.date.today().year, colaboracao="",
     fontes_extra="", observacoes="", folha="A4 paisagem", fundo="simples", sistema="auto",
     mostrar=dict(pontos=True, fluxos=True, calor=False, calor_legenda="texto", nomes=True, municipios=False, so_confirmadas=False, logo=True,
-                localizacao=True, fluxos_espessura="normal"),
+                localizacao=True, fluxos_espessura="normal", fluxos_decadas=False, fluxos_de="", fluxos_ate=""),
 )
 
 
