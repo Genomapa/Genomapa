@@ -1,5 +1,11 @@
 # O que mudou em cada versão
 
+## [Ainda não lançado]
+
+### Mapa final
+- **Espessura dos fluxos:** na Simbologia, escolha linhas de fluxo finas, normais ou grossas. As finas deixam mais limpo o mapa com muitos fluxos. Vale para o mapa da tela, o mapa final e a legenda.
+- **Logo ligado por padrão:** os projetos novos já saem com o logo do GenoMapa acima do título. Para tirar, desmarque a opção na Simbologia.
+
 ## [0.4.0] - 2026-12-10
 
 ### Mapa final
