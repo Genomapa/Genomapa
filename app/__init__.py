@@ -1,4 +1,4 @@
-VERSAO = "0.4.1"
+VERSAO = "0.4.2"
 
 # Repositório oficial no GitHub ("usuario/repositorio"). Usado para avisar quando há versão nova.
 # Nas versões baixadas da página de Releases, o GitHub preenche isto sozinho.
