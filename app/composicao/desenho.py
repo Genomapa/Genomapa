@@ -331,7 +331,8 @@ def _rosa_norte(ax):
     return na
 
 
-CRED_TAM = 7.4   # letra do carimbo (sistema de coordenadas, fontes, autoria)
+CRED_TAM = 7.4   # letra dos créditos (sistema de coordenadas, fontes, autoria)
+LOGO_LARG = 1.05  # largura da logo do GenoMapa (o "carimbo") no topo do painel, em polegadas
 
 
 # ------------------------------------------------------------------ mapa
@@ -549,9 +550,9 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     y = caixa_mapa[1] + caixa_mapa[3] + 0.006
     if mostrar.get("logo") and os.path.exists(LOGO_MAPA):
         img_logo = plt.imread(LOGO_MAPA)
-        # logo: 0,7 pol. de largura em qualquer folha; a altura segue a proporção da imagem
-        lw_ = 0.7 / folha[0]
-        lh_ = 0.7 * img_logo.shape[0] / img_logo.shape[1] / folha[1]
+        # logo (o "carimbo"): LOGO_LARG pol. de largura em qualquer folha; a altura segue a proporção da imagem
+        lw_ = LOGO_LARG / folha[0]
+        lh_ = LOGO_LARG * img_logo.shape[0] / img_logo.shape[1] / folha[1]
         lax = fig.add_axes([meio - lw_ / 2, y - lh_, lw_, lh_])
         lax.imshow(img_logo, interpolation="lanczos")
         lax.axis("off")
