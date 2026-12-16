@@ -212,7 +212,9 @@ const ESPESSURA_FLUXOS = { fina: 0.5, normal: 1, grossa: 1.5 };
 function ajustarEspessuraFluxos() {
   if (!mapaPronto || !mapa.getLayer("fluxos")) return;
   const f = ESPESSURA_FLUXOS[E.espessuraFluxos] || 1;
-  mapa.setPaintProperty("fluxos", "line-width", ["interpolate", ["linear"], ["get", "pessoas"], 1, 1.2 * f, 10, 4 * f, 50, 8 * f]);
+  // "fator": espessura escolhida para a década do fluxo (1 quando os fluxos não são coloridos por década)
+  mapa.setPaintProperty("fluxos", "line-width", ["*", ["coalesce", ["get", "fator"], 1],
+    ["interpolate", ["linear"], ["get", "pessoas"], 1, 1.2 * f, 10, 4 * f, 50, 8 * f]]);
 }
 function desenharFrame(ext) {
   const f = ext ? [{ type: "Feature", geometry: { type: "Polygon", coordinates: [[[ext[0], ext[1]], [ext[2], ext[1]], [ext[2], ext[3]], [ext[0], ext[3]], [ext[0], ext[1]]]] } }] : [];
@@ -690,6 +692,7 @@ const ICONES = {
   check: '<path d="m5.5 12.5 4 4 9-9"/>',
   mira: '<circle cx="12" cy="12" r="7"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>',
   lixo: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>',
+  lapis: '<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="m13.5 7 3 3"/>',
 };
 const icone = (n, cls = "") => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONES[n]}</svg>`;
 const deArquivo = (l) => (l.fonte || "").startsWith("seu arquivo (") || (l.fonte || "").startsWith("confirmado antes");
@@ -842,7 +845,9 @@ async function abaLugares(d) {
     const idErro = `lg-erro-${esc(l.id)}`;
     const est = () => (l.estado === "confirmada" ? "confirmada" : l.lat != null ? "sugerida" : "sem");
     div.classList.add(est());
-    div.innerHTML = `<div class="cab"><span class="marca-estado ${est()}" aria-hidden="true">${icone("check")}</span><button type="button" class="nome-lugar" title="Ver no mapa">${esc(l.nome)}</button><span class="chip-pessoas" title="${plural(l.pessoas, "pessoa", "pessoas")} neste lugar">${icone("pessoa")}${num(l.pessoas)}</span>${selo(l.estado, "local")}</div>
+    div.innerHTML = `<div class="cab"><span class="marca-estado ${est()}" aria-hidden="true">${icone("check")}</span><button type="button" class="nome-lugar" title="Ver no mapa">${esc(l.nome)}</button><button type="button" class="peq sec com-ico nome-mapa-bt" aria-expanded="false" title="Escolher um nome mais curto para aparecer no mapa (o nome da genealogia não muda)">${icone("lapis")}<span></span></button><span class="chip-pessoas" title="${plural(l.pessoas, "pessoa", "pessoas")} neste lugar">${icone("pessoa")}${num(l.pessoas)}</span>${selo(l.estado, "local")}</div>
+      <div class="nome-mapa" hidden><label>Nome no mapa <input class="nm-inp" maxlength="60" value="${esc(l.nome_mapa || "")}" placeholder="${esc(l.nome)}" aria-describedby="nm-dica-${esc(l.id)}"></label><button type="button" class="peq nm-salvar">Salvar</button><button type="button" class="peq sec nm-limpar">Usar o original</button>
+        <div class="dica" id="nm-dica-${esc(l.id)}">Só muda o nome escrito no mapa. Na genealogia, o lugar continua como “${esc(l.nome)}”.</div></div>
       <div class="ctl">
         <select aria-label="Sugestões de localização para ${esc(l.nome)}">${cands.map((c, i) => `<option value="${i}" ${i === idx ? "selected" : ""}>${esc(c.rotulo.split(" — ")[0])} · ${esc(nomeFonte(c.fonte))}${c.dist ? ` · a ${num(Math.round(c.dist))} km do centro da região` : ""}</option>`).join("")}
           <option value="-1" ${idx < 0 ? "selected" : ""}>${cands.length ? "Outra localização (digitar abaixo)" : "Nenhuma sugestão: digite abaixo"}</option></select>
@@ -850,6 +855,26 @@ async function abaLugares(d) {
         <div class="erro-campo" id="${idErro}" hidden></div>
       </div>
       <div class="dica fonte">${l.fonte ? `Localização atual: ${esc(nomeFonte(l.fonte))}${deArquivo(l) ? ` (${esc(l.fonte.replace(/^seu arquivo \(|\)$/g, ""))})` : ""}` : "Ainda sem localização."}</div>`;
+    // nome curto só para o mapa (nomes longos do GenoPro poluem o mapa final)
+    const [bNm, caixaNm, inpNm] = [$(".nome-mapa-bt", div), $(".nome-mapa", div), $(".nm-inp", div)];
+    const pintarNm = () => {
+      const longo = !l.nome_mapa && l.nome.length > 24;
+      $("span", bNm).textContent = l.nome_mapa ? `No mapa: ${l.nome_mapa}` : longo ? "Encurtar no mapa" : "Nome no mapa";
+      bNm.classList.toggle("definido", !!l.nome_mapa); bNm.classList.toggle("longo", longo);
+    };
+    pintarNm();
+    bNm.onclick = () => { const abrir = caixaNm.hidden; caixaNm.hidden = !abrir; bNm.setAttribute("aria-expanded", String(abrir)); if (abrir) { inpNm.focus(); inpNm.select(); } };
+    const salvarNm = async (valor) => {
+      const v = valor.replace(/\s+/g, " ").trim();
+      await api("PATCH", U(`/lugares/${l.id}`), { nome_mapa: v, confirmar: null });
+      l.nome_mapa = v && v !== l.nome ? v : null; inpNm.value = l.nome_mapa || "";
+      pintarNm(); caixaNm.hidden = true; bNm.setAttribute("aria-expanded", "false"); bNm.focus();
+      aviso(l.nome_mapa ? `${l.nome} vai aparecer no mapa como “${l.nome_mapa}”.` : `${l.nome} volta a aparecer no mapa com o nome original.`);
+      atualizarLugaresMapa();
+    };
+    $(".nm-salvar", div).onclick = () => salvarNm(inpNm.value);
+    $(".nm-limpar", div).onclick = () => salvarNm("");
+    inpNm.onkeydown = (e) => { if (e.key === "Enter") salvarNm(inpNm.value); if (e.key === "Escape") { inpNm.value = l.nome_mapa || ""; bNm.click(); bNm.focus(); } };
     const [sel, inp, bt, erro, bMarcar] = [$("select", div), $("input", div), $(".ctl-linha .confirmar", div), $(".erro-campo", div), $(".ctl-linha .marcar", div)];
     let insistir = null;   // coordenada que já recebeu um alerta de distância: o segundo clique confirma
     const mostrarErro = (msg) => { erro.textContent = msg || ""; erro.hidden = !msg; inp.setAttribute("aria-invalid", msg ? "true" : "false"); };
@@ -1099,7 +1124,9 @@ TELAS.simbologia = async (p) => {
   E.camadas = await api("GET", U("/camadas"));
   E.projeto = await api("GET", U(""));
   const m = comp.mostrar;
-  const rf = (await api("GET", U("/mapa"))).resumo.fluxos || {};
+  const resumoMapa = (await api("GET", U("/mapa"))).resumo;
+  const rf = resumoMapa.fluxos || {};
+  const coresAuto = resumoMapa.cores_decadas || {};
   const decadas = rf.decadas || [];
   const opDec = (k, vazio) => `<option value="">${vazio}</option>` +
     decadas.map((d) => `<option value="${d}" ${String(m[k] ?? "") === String(d) ? "selected" : ""}>${d}–${d + 9}</option>`).join("");
@@ -1109,7 +1136,11 @@ TELAS.simbologia = async (p) => {
       <label class="campo">Fluxos a partir de<select data-ms="fluxos_de">${opDec("fluxos_de", "o início")}</select></label>
       <label class="campo">até<select data-ms="fluxos_ate">${opDec("fluxos_ate", "o fim")}</select></label>
     </div>
-    <p class="dica sub-opcao">${num(rf.com_data)} de ${num(rf.com_deslocamento)} pessoas que mudaram de lugar têm ano de nascimento no GenoPro. Ao escolher um período, os fluxos sem data ficam de fora. Para um mapa por período, escolha o período, exporte e repita.</p>`
+    <p class="dica sub-opcao">${num(rf.com_data)} de ${num(rf.com_deslocamento)} pessoas que mudaram de lugar têm ano de nascimento no GenoPro. Ao escolher um período, os fluxos sem data ficam de fora. Para um mapa por período, escolha o período, exporte e repita.</p>
+    <div class="sub-opcao estilo-decadas" id="sb-decadas" ${m.fluxos_decadas ? "" : "hidden"}>
+      <div class="titulo-mini">Cor e espessura de cada década</div>
+      <div class="lista-decadas"></div>
+    </div>`
     : `<p class="dica sub-opcao">Para ver os fluxos por década, preencha a data de nascimento das pessoas no GenoPro.</p>`;
   p.innerHTML = `<h1>Simbologia</h1><p class="dica">A cor representa a genealogia — não o lugar. Uma mesma genealogia aparece em vários lugares, e várias genealogias podem dividir o mesmo lugar.</p>
     <h2>Cores das genealogias</h2><div id="sb-gens"></div>
@@ -1142,6 +1173,38 @@ TELAS.simbologia = async (p) => {
     gdiv.append(r);
   }
   if (!(E.projeto.genealogias || []).length) gdiv.innerHTML = `<div class="vazio">Nenhuma genealogia.</div>`;
+  // cor e espessura de cada década (fluxos coloridos pela década de nascimento do filho)
+  const caixaDec = $("#sb-decadas", p);
+  if (caixaDec) {
+    const estilos = { ...(m.fluxos_estilo_decadas || {}) };
+    const ESP = [["fina", "Fina"], ["normal", "Normal"], ["grossa", "Grossa"]];
+    const salvarDec = async (msg) => {
+      m.fluxos_estilo_decadas = estilos;
+      await api("PATCH", U("/composicao"), { mostrar: { fluxos_estilo_decadas: estilos } });
+      await atualizarLugaresMapa(); aviso(msg);
+    };
+    for (const d of [...decadas, -1]) {
+      const k = String(d), rot = d === -1 ? "Sem data" : `${d}–${d + 9}`, auto = coresAuto[k] || "#9a9a9a";
+      const e = estilos[k] || {};
+      const r = document.createElement("div");
+      r.className = "linha-decada";
+      r.innerHTML = `<input type="color" value="${esc(e.cor || auto)}" aria-label="Cor dos fluxos de ${rot}"><span class="rot">${rot}</span>
+        <select aria-label="Espessura dos fluxos de ${rot}">${ESP.map(([v, n]) => `<option value="${v}" ${v === (e.largura || "normal") ? "selected" : ""}>${n}</option>`).join("")}</select>
+        <button type="button" class="peq sec auto" ${e.cor || (e.largura && e.largura !== "normal") ? "" : "hidden"}>Voltar ao automático</button>`;
+      const [cor, sel, bAuto] = [$("input", r), $("select", r), $(".auto", r)];
+      const mudar = (campo, valor) => {
+        const novo = { ...(estilos[k] || {}), [campo]: valor };
+        if (novo.cor === auto || !novo.cor) delete novo.cor;
+        if (novo.largura === "normal" || !novo.largura) delete novo.largura;
+        if (Object.keys(novo).length) estilos[k] = novo; else delete estilos[k];
+        bAuto.hidden = !estilos[k];
+      };
+      cor.onchange = () => { mudar("cor", cor.value); salvarDec(`Cor dos fluxos de ${rot} salva.`); };
+      sel.onchange = () => { mudar("largura", sel.value); salvarDec(`Espessura dos fluxos de ${rot} salva.`); };
+      bAuto.onclick = () => { delete estilos[k]; cor.value = auto; sel.value = "normal"; bAuto.hidden = true; salvarDec(`${rot}: cor e espessura automáticas.`); };
+      $(".lista-decadas", caixaDec).append(r);
+    }
+  }
   $$("select[data-ms]", p).forEach((c) => (c.onchange = async () => {
     await api("PATCH", U("/composicao"), { mostrar: { [c.dataset.ms]: c.value } });
     if (c.dataset.ms === "fluxos_espessura") {
@@ -1154,6 +1217,7 @@ TELAS.simbologia = async (p) => {
   }));
   $$("input[data-m]", p).forEach((c) => (c.onchange = async () => {
     await api("PATCH", U("/composicao"), { mostrar: { [c.dataset.m]: c.checked } });
+    if (c.dataset.m === "fluxos_decadas" && $("#sb-decadas", p)) $("#sb-decadas", p).hidden = !c.checked;
     if (c.dataset.m === "municipios") carregarLimites(); else atualizarLugaresMapa();
   }));
   const cdiv = $("#sb-cam", p);

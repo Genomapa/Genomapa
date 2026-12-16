@@ -48,7 +48,8 @@ def _garantir_lugar(p: Projeto, nome: str) -> str:
     while lid in set(lg.id):
         lid, n = f"{base}-{n}", n + 1
     p.t["lugares"] = pd.concat([lg, pd.DataFrame([dict(id=lid, nome=nome, chave=k, lat=None, lon=None, fonte="",
-                                                        estado="sem coordenada", feicao=pd.NA, candidatos="[]")])],
+                                                        estado="sem coordenada", feicao=pd.NA, candidatos="[]",
+                                                        nome_mapa=None)])],
                                ignore_index=True)
     return lid
 
@@ -209,7 +210,8 @@ def buscar_lugares(p: Projeto, internet=True, raio_km=700, refazer=False) -> dic
         return dict(centro=centro, sugeridos=n_sug, total=int(len(lg)))
 
 
-def definir_lugar(p: Projeto, lid: str, lat=None, lon=None, fonte="digitado", feicao=None, confirmar=True, nome=None):
+def definir_lugar(p: Projeto, lid: str, lat=None, lon=None, fonte="digitado", feicao=None, confirmar=True, nome=None,
+                  nome_mapa=None):
     with p.trava:
         lg = p.t["lugares"]
         i = lg.index[lg.id == lid]
@@ -218,6 +220,9 @@ def definir_lugar(p: Projeto, lid: str, lat=None, lon=None, fonte="digitado", fe
         i = i[0]
         if nome:
             lg.at[i, "nome"], lg.at[i, "chave"] = nome, chave(nome)
+        if nome_mapa is not None:   # nome curto só para o mapa; vazio volta ao nome da genealogia
+            curto = " ".join(nome_mapa.split())
+            lg.at[i, "nome_mapa"] = curto if curto and curto != lg.at[i, "nome"] else None
         if lat is not None and lon is not None:
             lg.at[i, "lat"], lg.at[i, "lon"], lg.at[i, "fonte"] = float(lat), float(lon), fonte
             lg.at[i, "feicao"] = int(feicao) if feicao not in (None, "") else pd.NA
