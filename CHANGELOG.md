@@ -1,5 +1,15 @@
 # O que mudou em cada versão
 
+## [0.4.3] - 2026-12-16
+
+### Associações
+- **Nome curto no mapa:** na aba Lugares, o botão "Nome no mapa" deixa escrever um nome mais curto para o lugar. Só muda o que aparece no mapa (da tela e final); na genealogia o lugar continua com o nome do GenoPro. Nomes longos ganham o aviso "Encurtar no mapa".
+
+### Mapa final
+- **Cor e espessura de cada década:** com os fluxos por década ligados, a Simbologia mostra cada década (e "Sem data") com a sua cor e espessura (fina, normal ou grossa), que dá para trocar. "Voltar ao automático" desfaz a escolha.
+- **Logo maior:** o logo do GenoMapa acima do título ficou 50% maior.
+- **Norte menor** no canto do mapa e **créditos com letra maior**.
+
 ## [0.4.2] - 2026-12-12
 
 ### Mapa final
