@@ -241,6 +241,16 @@ table.tab input, table.tab select { width: 100%; padding: 4px 6px; border: 1px s
   cursor: pointer; color: var(--tinta); text-decoration: underline; text-decoration-color: var(--linha); text-underline-offset: 3px; }
 .lugar-linha .nome-lugar:hover { text-decoration-color: var(--destaque); color: var(--destaque-escuro); }
 .lugar-linha .ctl { display: grid; gap: 6px; margin-top: 7px; }
+.lugar-linha .nome-mapa-bt { flex: none; max-width: 45%; font-size: 12px; padding: 3px 8px; min-height: 0; color: var(--suave); }
+.lugar-linha .nome-mapa-bt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lugar-linha .nome-mapa-bt .ico { width: 13px; height: 13px; flex: none; }
+.lugar-linha .nome-mapa-bt.definido { color: var(--destaque-escuro); border-color: var(--destaque-meio); background: var(--destaque-claro); }
+.lugar-linha .nome-mapa-bt.longo { color: #8a6210; border-color: #e5c879; background: #fdf6e3; }
+.lugar-linha .nome-mapa { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; padding-left: 28px; }
+.lugar-linha .nome-mapa[hidden] { display: none; }
+.lugar-linha .nome-mapa label { display: flex; align-items: center; gap: 6px; flex: 1 1 220px; font-size: 12.5px; font-weight: 600; }
+.lugar-linha .nome-mapa input { flex: 1; min-width: 0; }
+.lugar-linha .nome-mapa .dica { flex: 1 1 100%; font-size: 12px; margin: 0; }
 .lugar-linha .ctl-linha { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; }
 .lugar-linha .ctl-linha button.confirmar { min-width: 110px; }
 .lugar-linha .ctl-linha button.marcar { white-space: nowrap; }
@@ -396,3 +406,13 @@ table.tab.larga td input { min-width: 80px; }
 .chave-linha { display: flex; gap: 8px; margin-top: 4px; }
 .chave-linha input { flex: 1; min-width: 0; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
 .chave-linha button { flex: none; white-space: nowrap; }
+
+/* Simbologia: cor e espessura de cada década dos fluxos */
+.estilo-decadas { margin: 0 0 12px 26px; }
+.estilo-decadas[hidden] { display: none; }
+.estilo-decadas .titulo-mini { font-size: 12.5px; font-weight: 650; margin-bottom: 4px; }
+.linha-decada { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.linha-decada input[type=color] { width: 30px; height: 24px; padding: 1px; flex: none; }
+.linha-decada .rot { min-width: 84px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.linha-decada select { width: auto; }
+.linha-decada .auto[hidden] { display: none; }

@@ -75,6 +75,19 @@ def cores_decadas(decadas) -> dict:
     return cores
 
 
+def estilo_decadas(decadas, mostrar) -> dict:
+    """Cor e espessura de cada década: a escolhida na Simbologia ou, se não houver, a automática.
+    {década: (cor, fator)}; o fator multiplica a largura proporcional às pessoas."""
+    escolhas = mostrar.get("fluxos_estilo_decadas") or {}
+    out = {}
+    for d, auto in cores_decadas(decadas).items():
+        e = escolhas.get(str(d)) or {}
+        cor = e.get("cor") if isinstance(e.get("cor"), str) and len(e["cor"]) == 7 and e["cor"].startswith("#") else auto
+        fator = ESPESSURA_FLUXOS.get(e.get("largura"), 1.0)
+        out[d] = (cor, fator)
+    return out
+
+
 def rotulo_decada(d) -> str:
     return "sem data" if d == SEM_DATA else f"{d}–{d + 9}"
 
@@ -92,6 +105,7 @@ def dados_do_mapa(p) -> dict:
     so_conf = bool(comp["mostrar"].get("so_confirmadas"))
     lg = p.t["lugares"].copy()
     lg = lg[lg.lat.notna() & lg.lon.notna()]
+    lg["rotulo"] = lg.nome_mapa.where(lg.nome_mapa.notna() & (lg.nome_mapa.astype(str).str.strip() != ""), lg.nome)
     if so_conf:
         lg = lg[lg.estado == "confirmada"]
     pessoas = p.t["pessoas"][~p.t["pessoas"].eh_legenda]
@@ -304,7 +318,7 @@ def _divisoria(ax_leg, y):
 def _rosa_norte(ax):
     """Norte: a seta de web/norte.png (já com fundo transparente e contorno branco que a separa do fundo).
     Fica num quadradinho próprio no canto do mapa, para não deformar com a proporção do mapa."""
-    na = ax.inset_axes([0.01, 0.765, 0.085, 0.22], zorder=9)
+    na = ax.inset_axes([0.008, 0.835, 0.055, 0.155], zorder=9)
     seta = plt.imread(NORTE_SETA)
     larg = 170
     alt = larg * seta.shape[0] / seta.shape[1]
@@ -315,6 +329,9 @@ def _rosa_norte(ax):
     na.set_anchor("N")                        # encostado no alto do quadradinho, não centrado
     na.axis("off")
     return na
+
+
+CRED_TAM = 7.4   # letra do carimbo (sistema de coordenadas, fontes, autoria)
 
 
 # ------------------------------------------------------------------ mapa
@@ -447,14 +464,15 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
         fator = ESPESSURA_FLUXOS.get(mostrar.get("fluxos_espessura"), 1.0)
         larg = lambda n: fator * (0.7 + 3.8 * math.sqrt(n / nmax))
         por_dec = "decada" in fl.columns
-        cores_dec = cores_decadas(d["resumo_fluxos"]["decadas"]) if por_dec else {}   # a mesma cor em qualquer período
+        est_dec = estilo_decadas(d["resumo_fluxos"]["decadas"], mostrar) if por_dec else {}   # a mesma cor em qualquer período
+        cores_dec = {k: v[0] for k, v in est_dec.items()}
         # mesmo caminho em mais de uma década (ou genealogia): cada um com uma curva, para não ficarem por cima
         fl = fl.assign(curva=fl.sort_values("decada" if por_dec else "genealogia").groupby(["origem", "destino"]).cumcount())
         for r in fl.sort_values("pessoas").itertuples():
             if r.origem not in lg.index or r.destino not in lg.index:
                 continue
             a, b = lg.loc[r.origem], lg.loc[r.destino]
-            w = larg(r.pessoas)
+            w = larg(r.pessoas) * (est_dec[r.decada][1] if por_dec else 1.0)
             ax.add_patch(FancyArrowPatch((a.px, a.py), (b.px, b.py), connectionstyle=f"arc3,rad={0.22 + 0.12 * r.curva:.2f}",
                                          arrowstyle="-|>", mutation_scale=5 + 2.2 * w, lw=w,
                                          color=cores_dec[r.decada] if por_dec else gens.get(r.genealogia, {}).get("cor", "#444"),
@@ -464,7 +482,7 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
         leg_fluxo = [Line2D([], [], color="#555555", lw=larg(v), label=f"{v} pessoa{'s' if v > 1 else ''}") for v in vals]
         if por_dec:
             ordem_dec = sorted(cores_dec, key=lambda d: (d == SEM_DATA, d))
-            leg_decadas = [Line2D([], [], color=cores_dec[d], lw=3, label=rotulo_decada(d))
+            leg_decadas = [Line2D([], [], color=cores_dec[d], lw=3 * est_dec[d][1], label=rotulo_decada(d))
                            for d in ordem_dec if d in set(fl.decada)]
 
     # pontos: um marcador por genealogia em cada lugar (lado a lado quando há mais de uma)
@@ -487,7 +505,7 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
         tot = cont.groupby("lugar").pessoas.sum()
         rot = (com_gente.assign(_x=com_gente.px.round(4), _y=com_gente.py.round(4), _n=tot.reindex(com_gente.index).values)
                .groupby(["_x", "_y"], as_index=False)
-               .agg(lon=("px", "first"), lat=("py", "first"), nome=("nome", lambda v: " / ".join(v)), n=("_n", "sum"))
+               .agg(lon=("px", "first"), lat=("py", "first"), nome=("rotulo", lambda v: " / ".join(v)), n=("_n", "sum"))
                .sort_values("n", ascending=False))
         txt = [ax.text(r.lon, r.lat, r.nome, fontsize=7, color="#1a1a1a", zorder=8, path_effects=HALO)
                for r in rot.itertuples()]
@@ -562,22 +580,22 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
                   f"Datum SIRGAS 2000 (EPSG:{sis['epsg']})"]
     else:
         linhas = ["Sistema de coordenadas geográficas", "Datum SIRGAS 2000 (EPSG:4674)"]
-    linhas += [textwrap.fill(("Fontes: " if i == 0 else "") + f, 62, subsequent_indent="  ") for i, f in enumerate(fontes)]
+    linhas += [textwrap.fill(("Fontes: " if i == 0 else "") + f, 54, subsequent_indent="  ") for i, f in enumerate(fontes)]
     if autor:
         linhas.append(f"Elaboração: {autor}, {comp.get('ano', '')}".rstrip(", "))
     if comp.get("colaboracao"):
         linhas.append(f"Colaboração: {comp['colaboracao']}")
     linhas.append(f"Pessoas na genealogia: {num(d['total_pessoas'])}; no mapa: {num(d['pessoas_no_mapa'])}")
     if comp.get("observacoes"):
-        linhas.append(textwrap.fill(comp["observacoes"], 62))
+        linhas.append(textwrap.fill(comp["observacoes"], 54))
     # dois blocos separados por uma linha: o sistema de coordenadas em cima, fontes e autoria embaixo
     ren = fig.canvas.get_renderer()
     topo_de = lambda t: t.get_window_extent(ren).transformed(fig.transFigure.inverted()).y1  # noqa: E731
     cred = fig.text(px, caixa_mapa[1],   # última linha alinhada com a base da moldura do mapa
-                    "\n".join(linhas[2:]), fontsize=6.3, va="bottom", color="#333", linespacing=1.4)
+                    "\n".join(linhas[2:]), fontsize=CRED_TAM, va="bottom", color="#333", linespacing=1.4)
     y_sis = topo_de(cred) + 0.009
     fig.add_artist(Line2D([px, px + 0.237], [y_sis] * 2, transform=fig.transFigure, color=COR_DIVISORIA, lw=0.6))
-    sis_txt = fig.text(px, y_sis + 0.009, "\n".join(linhas[:2]), fontsize=6.3, va="bottom", color="#333", linespacing=1.4)
+    sis_txt = fig.text(px, y_sis + 0.009, "\n".join(linhas[:2]), fontsize=CRED_TAM, va="bottom", color="#333", linespacing=1.4)
     topo_cred = topo_de(sis_txt)
     fig.add_artist(Line2D([px, px + 0.237], [topo_cred + 0.012] * 2, transform=fig.transFigure, color=COR_DIVISORIA, lw=0.6))
 

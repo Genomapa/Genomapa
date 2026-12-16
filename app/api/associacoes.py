@@ -22,6 +22,7 @@ class DadosLugar(BaseModel):
     feicao: int | None = None
     confirmar: bool | None = True
     nome: str | None = None
+    nome_mapa: str | None = None     # nome curto que aparece no mapa ("" = usar o nome original)
 
 
 class NovoLugar(BaseModel):
@@ -78,7 +79,7 @@ def alterar_lugar(pid: str, lid: str, d: DadosLugar):
     if d.lon is not None and not -180 <= d.lon <= 180:
         raise HTTPException(400, "A longitude precisa ficar entre -180 e 180.")
     try:
-        S.definir_lugar(projeto(pid), lid, d.lat, d.lon, d.fonte, d.feicao, d.confirmar, d.nome)
+        S.definir_lugar(projeto(pid), lid, d.lat, d.lon, d.fonte, d.feicao, d.confirmar, d.nome, d.nome_mapa)
     except KeyError:
         raise HTTPException(404, "Lugar não encontrado.")
     return dict(ok=True)

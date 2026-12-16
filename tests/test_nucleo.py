@@ -61,6 +61,7 @@ def projeto(tmp_path, monkeypatch, arquivos):
     from app.geo import lugares as L
     from app.projeto import armazenamento as A
     monkeypatch.setattr(A, "PASTA_PROJETOS", str(tmp_path / "projetos"))
+    A._abertos.clear()                      # cada teste começa sem projetos abertos de outro teste
     L._cache["mun"] = __import__("pandas").DataFrame(columns=["nome", "uf", "latitude", "longitude", "chave"])
     L._cache["funai"]["tis_pontos"] = None
     monkeypatch.setattr(L, "osm", lambda q, centro=None: [])
@@ -187,3 +188,30 @@ def test_fluxos_por_decada():
     assert dict(zip(fl.decada, fl.pessoas)) == {1950: 1, 1970: 1, SEM_DATA: 1}
     fl, _ = fluxos_entre_geracoes(vinc, pl, pes, de=1960, ate=1990)   # período: só 1970, sem os sem data
     assert len(fl) == 1 and fl.iloc[0].pessoas == 1
+    # cor e espessura escolhidas para uma década; as outras seguem automáticas; valor inválido é ignorado
+    from app.composicao.desenho import cores_decadas, estilo_decadas
+    auto = cores_decadas([1950, 1970])
+    est = estilo_decadas([1950, 1970], {"fluxos_estilo_decadas": {"1950": {"cor": "#112233", "largura": "grossa"},
+                                                                  "1970": {"cor": "vermelho", "largura": "enorme"}}})
+    assert est[1950] == ("#112233", 1.5) and est[1970] == (auto[1970], 1.0) and est[SEM_DATA][0] == auto[SEM_DATA]
+
+
+def test_nome_no_mapa(projeto, arquivos):
+    """Um nome curto só para o mapa: troca o rótulo sem mexer no nome da genealogia; vazio volta ao original."""
+    from app.associacao import servico as S
+    from app.composicao.desenho import dados_do_mapa
+    from app.projeto import armazenamento as A
+    S.importar_genealogia(projeto, arquivos[0], "arvore_teste.xml")
+    S.importar_camadas(projeto, arquivos[1], "lugares.kml")
+    S.buscar_lugares(projeto, internet=False)
+    S.confirmar_lugares(projeto)
+    S.definir_lugar(projeto, "aldeia-alfa", confirmar=None, nome_mapa="  Alfa  ")
+    lg = projeto.t["lugares"].set_index("id")
+    assert lg.at["aldeia-alfa", "nome"] == "Aldeia Alfa" and lg.at["aldeia-alfa", "estado"] == "confirmada"
+    assert dados_do_mapa(projeto)["lugares"].at["aldeia-alfa", "rotulo"] == "Alfa"
+    assert dados_do_mapa(projeto)["lugares"].at["vila-beta", "rotulo"] == "Vila Beta"
+    A._abertos.clear()
+    q = A.abrir(projeto.id)
+    assert q.t["lugares"].set_index("id").at["aldeia-alfa", "nome_mapa"] == "Alfa"
+    S.definir_lugar(q, "aldeia-alfa", confirmar=None, nome_mapa="")
+    assert dados_do_mapa(q)["lugares"].at["aldeia-alfa", "rotulo"] == "Aldeia Alfa"

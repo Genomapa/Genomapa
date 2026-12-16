@@ -26,7 +26,7 @@ COLUNAS = {
     "vinculos": ["familia", "pessoa", "papel", "tipo"],
     "legenda": ["genealogia", "assinatura", "borda", "nome", "eh_lugar", "lugar"],
     "pessoa_lugar": ["pessoa", "lugar", "papel", "origem", "via", "estado"],
-    "lugares": ["id", "nome", "chave", "lat", "lon", "fonte", "estado", "feicao", "candidatos"],
+    "lugares": ["id", "nome", "chave", "lat", "lon", "fonte", "estado", "feicao", "candidatos", "nome_mapa"],
     "camadas": ["id", "arquivo", "grupo", "nome_original", "nome_legenda", "categoria", "fonte", "ordem", "visivel",
                 "tipos", "n", "tipo_principal", "estilo"],
     "associacoes": ["id", "entidade_tipo", "entidade", "feicao", "relacao", "periodo", "fonte", "estado"],
