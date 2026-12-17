@@ -112,12 +112,33 @@ let mapaPronto = false;   // isStyleLoaded() fica falso enquanto alguma camada c
 let globo = false;
 const PROPORCAO = { valor: 1.344 };
 
+// ícones dos pontos das camadas: os mesmos do mapa final (códigos do matplotlib)
+const MARCADORES = [["o", "Círculo"], ["s", "Quadrado"], ["^", "Triângulo"], ["D", "Losango"], ["*", "Estrela"], ["P", "Cruz"], ["p", "Pentágono"]];
+const TAMANHOS_PONTO = [[0.6, "Pequeno"], [1, "Médio"], [1.5, "Grande"], [2.2, "Muito grande"]];
+function poligonoRegular(n, r, giro, c) {
+  return Array.from({ length: n }, (_, i) => { const a = giro + (i * 2 * Math.PI) / n; return [c + r * Math.cos(a), c + r * Math.sin(a)]; });
+}
+function desenharMarcador(m) {
+  const t = 64, c = t / 2, ctx = Object.assign(document.createElement("canvas"), { width: t, height: t }).getContext("2d");
+  const forma = (pts) => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill(); };
+  ctx.fillStyle = "#fff";
+  if (m === "s") ctx.fillRect(c - 19, c - 19, 38, 38);
+  else if (m === "^") forma(poligonoRegular(3, 25, -Math.PI / 2, c).map(([x, y]) => [x, y + 5]));
+  else if (m === "D") forma(poligonoRegular(4, 25, -Math.PI / 2, c));
+  else if (m === "p") forma(poligonoRegular(5, 24, -Math.PI / 2, c));
+  else if (m === "*") forma(Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 11 : 27; return [c + r * Math.cos(a), c + r * Math.sin(a)]; }));
+  else if (m === "P") { ctx.fillRect(c - 8, c - 23, 16, 46); ctx.fillRect(c - 23, c - 8, 46, 16); }
+  else { ctx.beginPath(); ctx.arc(c, c, 21, 0, 2 * Math.PI); ctx.fill(); }
+  return ctx.getImageData(0, 0, t, t);
+}
+
 function iniciarMapa() {
   mapa = new maplibregl.Map({
     container: "mapa",
     style: { version: 8, sources: {}, layers: [{ id: "fundo", type: "background", paint: { "background-color": "#b9d9ec" } }] },
     center: [-51.5, -27.5], zoom: 5.2, attributionControl: { compact: true },
   });
+  mapa.on("styleimagemissing", (e) => { if (e.id.startsWith("mk-") && !mapa.hasImage(e.id)) mapa.addImage(e.id, desenharMarcador(e.id.slice(3)), { sdf: true }); });
   mapa.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), "top-right");
   mapa.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-right");
   mapa.on("load", () => {
@@ -200,8 +221,10 @@ async function atualizarCamadasMapa() {
       paint: { "line-color": ["get", "cor_linha"], "line-width": 0.8 } }, abaixo);
     mapa.addLayer({ id: `${src}-linha`, type: "line", source: src, filter: ["==", ["get", "tipo"], "linha"], layout: { visibility: vis },
       paint: { "line-color": ["get", "cor_linha"], "line-width": ["max", ["*", ["to-number", ["get", "largura"], 1], 0.6], 0.8] } }, abaixo);
-    mapa.addLayer({ id: `${src}-ponto`, type: "circle", source: src, filter: ["==", ["get", "tipo"], "ponto"], layout: { visibility: vis },
-      paint: { "circle-color": ["get", "cor_ponto"], "circle-radius": 4, "circle-stroke-width": 0.7, "circle-stroke-color": "#333" } }, abaixo);
+    mapa.addLayer({ id: `${src}-ponto`, type: "symbol", source: src, filter: ["==", ["get", "tipo"], "ponto"],
+      layout: { visibility: vis, "icon-image": ["concat", "mk-", ["coalesce", ["get", "marcador"], "o"]],
+        "icon-size": ["*", 0.22, ["max", 0.5, ["to-number", ["get", "escala"], 1]]], "icon-allow-overlap": true, "icon-ignore-placement": true },
+      paint: { "icon-color": ["get", "cor_ponto"], "icon-halo-color": "#333", "icon-halo-width": 0.7 } }, abaixo);
   }
 }
 function visibilidadeCamada(c) {
@@ -565,15 +588,55 @@ TELAS.geo = async (p) => {
       d.className = "item-camada";
       d.innerHTML = `<input type="checkbox" ${c.visivel ? "checked" : ""}> ${amostraCamada(c)}
         <div class="nome">${esc(c.nome_legenda)}<small>${esc(textoTipos(c.tipos))} · ${esc(c.categoria)}</small></div>
-        <div class="acoes-camada"><button class="peq sec" title="Aproximar o mapa desta camada">Aproximar</button><button class="peq perigo remover" title="Remover camada" aria-label="Remover a camada ${esc(c.nome_legenda)}">×</button></div>`;
+        <div class="acoes-camada"><button class="peq sec editar" aria-expanded="false" title="Mudar o nome${/ponto/.test(c.tipos || "") ? ", o ícone e o tamanho dos pontos" : " na legenda"}">${icone("lapis", "lapis")} Editar</button><button class="peq sec" title="Aproximar o mapa desta camada">Aproximar</button><button class="peq perigo remover" title="Remover camada" aria-label="Remover a camada ${esc(c.nome_legenda)}">×</button></div>`;
       $("input", d).onchange = async (e) => { c.visivel = e.target.checked; visibilidadeCamada(c); await api("PATCH", U(`/camadas/${c.id}`), { visivel: c.visivel }); };
-      $$("button", d)[0].onclick = async () => { const fs = await api("GET", U(`/camadas/${c.id}/feicoes`)); zoomCaixas(fs.map((f) => f.caixa)); };
-      $$("button", d)[1].onclick = async () => { if (confirm(`Remover a camada "${c.nome_legenda}"?`)) { await api("DELETE", U(`/camadas/${c.id}`)); await atualizarMapa(); irPara("geo"); } };
-      lista.append(d);
+      const caixa = editorCamada(c);
+      $("button.editar", d).onclick = (e) => {
+        caixa.hidden = !caixa.hidden; e.currentTarget.setAttribute("aria-expanded", String(!caixa.hidden));
+        if (!caixa.hidden) $("input", caixa).focus();
+      };
+      $$("button", d)[1].onclick = async () => { const fs = await api("GET", U(`/camadas/${c.id}/feicoes`)); zoomCaixas(fs.map((f) => f.caixa)); };
+      $$("button", d)[2].onclick = async () => { if (confirm(`Remover a camada "${c.nome_legenda}"?`)) { await api("DELETE", U(`/camadas/${c.id}`)); await atualizarMapa(); irPara("geo"); } };
+      lista.append(d, caixa);
     }
   }
   p.append(lista, rodape());
 };
+// Caixa "Editar" da camada na etapa 3: nome na legenda e, se a camada tem pontos, ícone e tamanho.
+// Ícone e tamanho ficam no estilo da camada; "Do arquivo" volta ao que veio do Google Earth.
+function editorCamada(c) {
+  const est = c.estilo ? JSON.parse(c.estilo) : {};
+  const temPontos = /ponto/.test(c.tipos || "");
+  const box = document.createElement("div");
+  box.className = "editar-camada";
+  box.hidden = true;
+  const opIcone = MARCADORES.map(([v, r]) => `<option value="${esc(v)}" ${est.marcador === v ? "selected" : ""}>${r}</option>`).join("");
+  const opTam = TAMANHOS_PONTO.map(([v, r]) => `<option value="${v}" ${Number(est.escala) === v ? "selected" : ""}>${r}</option>`).join("");
+  box.innerHTML = `<label class="campo">Nome na legenda<input data-c="nome" value="${esc(c.nome_legenda)}" placeholder="${esc(c.nome_original || "")}"></label>
+    ${temPontos ? `<div class="linha-botoes">
+      <label class="campo">Ícone dos pontos<select data-c="marcador"><option value="">Do arquivo</option>${opIcone}</select></label>
+      <label class="campo">Tamanho dos pontos<select data-c="escala"><option value="">Do arquivo</option>${opTam}</select></label></div>` : ""}
+    <p class="dica">Vale para o mapa da tela e o mapa final. As cores ficam na etapa Simbologia e o nome de cada ${temPontos ? "ponto" : "feição"}, na Classificação.</p>
+    <div class="linha-botoes"><button class="pri" data-c="salvar">Salvar</button><button class="sec" data-c="cancelar">Cancelar</button></div>`;
+  const fechar = () => { box.hidden = true; box.previousElementSibling?.querySelector("button.editar")?.setAttribute("aria-expanded", "false"); };
+  const salvar = async () => {
+    const nome = $("[data-c=nome]", box).value.trim() || c.nome_original || c.nome_legenda;
+    const novo = { ...est };
+    if (temPontos) {
+      const mk = $("[data-c=marcador]", box).value, tam = $("[data-c=escala]", box).value;
+      if (mk) novo.marcador = mk; else delete novo.marcador;
+      if (tam) novo.escala = parseFloat(tam); else delete novo.escala;
+    }
+    await api("PATCH", U(`/camadas/${c.id}`), { nome_legenda: nome, estilo: novo });
+    aviso(`${nome}: camada atualizada.`);
+    await atualizarMapa(); irPara("geo");
+  };
+  $("[data-c=salvar]", box).onclick = salvar;
+  $("[data-c=cancelar]", box).onclick = fechar;
+  box.addEventListener("keydown", (e) => { if (e.key === "Escape") fechar(); else if (e.key === "Enter" && e.target.tagName === "INPUT") salvar(); });
+  return box;
+}
+
 // Camadas de referência: dados oficiais baixados só para a área do mapa, e só quando a pessoa pede.
 // O bloco começa fechado; nada vai à internet até ele ser aberto.
 function blocoReferencias() {
@@ -1294,12 +1357,15 @@ TELAS.simbologia = async (p) => {
     }).catch((e) => aviso(e.message, true));
     modo.onchange = mostrarValores;
     $("[data-a=aplicar]", r).onclick = async () => {
-      const novo = {};
+      const novo = {};   // ícone e tamanho (escolhidos na etapa 3) continuam
+      for (const k of ["marcador", "escala"]) if (est[k] != null) novo[k] = est[k];
       $$("[data-k]", r).forEach((i) => { if (!i.closest("[hidden]")) novo[i.dataset.k] = i.type === "color" ? i.value : parseFloat(i.value); });
       if (modo.value) novo.por_atributo = { campo: modo.value, cores };
       await api("PATCH", U(`/camadas/${c.id}`), { estilo: novo }); aviso(`${c.nome_legenda}: cores aplicadas.`); await atualizarMapa(); irPara("simbologia");
     };
-    $("[data-a=arquivo]", r).onclick = async () => { await api("PATCH", U(`/camadas/${c.id}`), { estilo: {} }); aviso(`${c.nome_legenda}: cores do arquivo de volta.`); await atualizarMapa(); irPara("simbologia"); };
+    $("[data-a=arquivo]", r).onclick = async () => {
+      const resto = Object.fromEntries(["marcador", "escala"].filter((k) => est[k] != null).map((k) => [k, est[k]]));
+      await api("PATCH", U(`/camadas/${c.id}`), { estilo: resto }); aviso(`${c.nome_legenda}: cores do arquivo de volta.`); await atualizarMapa(); irPara("simbologia"); };
     cdiv.append(r);
   }
   if (!E.camadas.length) cdiv.innerHTML = `<div class="vazio">Nenhuma camada.</div>`;

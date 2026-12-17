@@ -31,6 +31,24 @@ class DadosFeicao(BaseModel):
     f_obs: str | None = None
 
 
+# ícones dos pontos (os mesmos que o mapa final desenha) e limites do tamanho, relativo ao do arquivo (1 = médio)
+MARCADORES = ("o", "s", "^", "D", "*", "P", "p")
+ESCALA_MIN, ESCALA_MAX = 0.3, 4.0
+
+
+def limpar_estilo(est: dict) -> dict:
+    """Tira do estilo ícone ou tamanho que não existem, para o mapa nunca quebrar por um valor errado."""
+    est = dict(est or {})
+    if "marcador" in est and est["marcador"] not in MARCADORES:
+        del est["marcador"]
+    if "escala" in est:
+        try:
+            est["escala"] = min(max(float(est["escala"]), ESCALA_MIN), ESCALA_MAX)
+        except (TypeError, ValueError):
+            del est["escala"]
+    return est
+
+
 @r.post("/camadas")
 async def enviar(pid: str, arquivos: list[UploadFile] = File(...)):
     p = projeto(pid)
@@ -60,7 +78,7 @@ def alterar(pid: str, cid: str, d: DadosCamada):
     if not len(i):
         raise HTTPException(404, "Camada não encontrada.")
     for k, v in d.model_dump(exclude_none=True).items():
-        c.at[i[0], k] = json.dumps(v) if k == "estilo" else v
+        c.at[i[0], k] = json.dumps(limpar_estilo(v)) if k == "estilo" else v
     p.salvar("camadas")
     return registros(c.loc[i])[0]
 
@@ -90,9 +108,9 @@ def geojson_camada(p, cid: str) -> str:
     g = p.feicoes[p.feicoes.camada == cid]
     ficha = p.t["camadas"][p.t["camadas"].id == cid]
     est = json.loads(ficha.estilo.iat[0] or "{}") if len(ficha) and ficha.estilo.iat[0] else {}
-    g = AT.aplicar(g[["id", "nome", "tipo", "cor_ponto", "marcador", "cor_linha", "largura", "cor_area", "alfa_area",
-                      "f_tipo", "f_periodo", "f_proprietario", "f_genealogia", "f_fonte", "f_obs", "atributos",
-                      "geometry"]].copy(), est).drop(columns=["atributos", "marcador"])
+    g = AT.aplicar(g[["id", "nome", "tipo", "cor_ponto", "marcador", "escala", "cor_linha", "largura", "cor_area",
+                      "alfa_area", "f_tipo", "f_periodo", "f_proprietario", "f_genealogia", "f_fonte", "f_obs",
+                      "atributos", "geometry"]].copy(), est).drop(columns=["atributos"])
     vazias = [c for c in g.columns if c.startswith("f_") and not g[c].fillna("").astype(str).str.strip().any()]
     g = g.drop(columns=vazias)          # campos vazios em todas as feições não vão (a janela de informações os ignora)
     if len(g):
