@@ -1,6 +1,6 @@
 # O que mudou em cada versão
 
-## [Não lançado]
+## [0.4.4] - 2026-12-17
 
 ### Dados geográficos
 - **Editar camada:** cada camada ganhou o botão "Editar", para mudar o nome na legenda e, nas camadas com pontos, o ícone (círculo, quadrado, triângulo, losango, estrela, cruz ou pentágono) e o tamanho (pequeno a muito grande). "Do arquivo" volta ao que veio do Google Earth. Vale para o mapa da tela e o mapa final.
