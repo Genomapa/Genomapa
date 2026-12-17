@@ -41,6 +41,11 @@ def limpar_estilo(est: dict) -> dict:
     est = dict(est or {})
     if "marcador" in est and est["marcador"] not in MARCADORES:
         del est["marcador"]
+    if "rotulos" in est:
+        if est["rotulos"]:
+            est["rotulos"] = True
+        else:
+            del est["rotulos"]
     if "escala" in est:
         try:
             est["escala"] = min(max(float(est["escala"]), ESCALA_MIN), ESCALA_MAX)
