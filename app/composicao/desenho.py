@@ -232,9 +232,10 @@ def _estilo_camada(ficha):
 
 
 def _desenhar_camadas(ax, camadas, caixa, projetor):
-    """Desenha as camadas e devolve (itens de uma cor só, grupos por atributo).
-    Cada camada colorida por atributo vira um grupo da legenda com o nome dela como título."""
-    itens, grupos = [], []
+    """Desenha as camadas e devolve (itens de uma cor só, grupos por atributo, nomes de pontos a escrever).
+    Cada camada colorida por atributo vira um grupo da legenda com o nome dela como título. Os nomes dos pontos
+    só vêm das camadas em que a pessoa ligou "Escrever o nome dos pontos no mapa" (estilo["rotulos"])."""
+    itens, grupos, nomes_pontos = [], [], []
     moda = lambda s: s.mode().iat[0]
     for ficha, g in camadas:
         if not len(g):
@@ -270,6 +271,11 @@ def _desenhar_camadas(ax, camadas, caixa, projetor):
             l.plot(ax=ax, color=list(l.cor_linha), linewidth=lw(l.largura), zorder=2.7)
             if not por_valor:
                 itens.append(Line2D([], [], color=moda(l.cor_linha), lw=1.4, label=nome + (" (linhas)" if len(a) else "")))
+        if len(pt) and est.get("rotulos"):
+            for r_ in pt.itertuples():
+                nome_pt = str(r_.nome or "").strip()
+                if nome_pt and nome_pt.lower() != "nan":
+                    nomes_pontos.append((r_.geometry.x, r_.geometry.y, nome_pt))
         if len(pt):
             for mk, gm in pt.groupby("marcador"):
                 gm.plot(ax=ax, color=list(gm.cor_ponto), marker=mk,
@@ -278,7 +284,7 @@ def _desenhar_camadas(ax, camadas, caixa, projetor):
             if not por_valor:
                 itens.append(Line2D([], [], ls="", marker=moda(pt.marcador), color=moda(pt.cor_ponto), mec="#333333", ms=5,
                                     label=nome + (" (pontos)" if (len(a) or len(l)) else "")))
-    return itens, grupos
+    return itens, grupos, nomes_pontos
 
 
 def _empilhar_legendas(ax_leg, grupos, fig, tamanho=7.5, duas_colunas=False):
@@ -419,7 +425,7 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
             leg_ref.insert(0, Line2D([], [], color=ESTILO["fronteira"], lw=1.5, ls=TRACO_PONTO, label="Limite internacional"))
     ordem_lim = {"Limite internacional": 0, "Limite estadual": 1, "Limite municipal": 2}
     leg_ref.sort(key=lambda h: ordem_lim.get(h.get_label(), 9))      # do limite mais forte ao mais fraco
-    itens_cam, grupos_cam = _desenhar_camadas(ax, d["camadas"], caixa, P)
+    itens_cam, grupos_cam, nomes_pontos = _desenhar_camadas(ax, d["camadas"], caixa, P)
     leg_ref += itens_cam
     ax.set_xlim(X0, X1)
     ax.set_ylim(Y0, Y1)
@@ -501,18 +507,28 @@ def desenhar(p, base: str, formatos=("png",), dpi=300) -> dict:
     escala = _escala(ax, X0, X1, Y0, Y1, sx, km_por_unidade, caixa_mapa[2] * folha[0] * 2.54)
     norte = _rosa_norte(ax)
     com_gente = dentro[dentro.index.isin(cont.lugar)] if len(cont) else dentro.iloc[0:0]
+    # nomes dos pontos das camadas (opção de cada camada): itálico e um pouco menores, para não confundir com os lugares
+    nomes_pontos = [(x, y, n) for x, y, n in nomes_pontos if X0 <= x <= X1 and Y0 <= y <= Y1]
+    txt, alvo_x, alvo_y = [], [], []
     if mostrar.get("nomes", True) and len(com_gente):
-        from adjustText import adjust_text
         tot = cont.groupby("lugar").pessoas.sum()
         rot = (com_gente.assign(_x=com_gente.px.round(4), _y=com_gente.py.round(4), _n=tot.reindex(com_gente.index).values)
                .groupby(["_x", "_y"], as_index=False)
                .agg(lon=("px", "first"), lat=("py", "first"), nome=("rotulo", lambda v: " / ".join(v)), n=("_n", "sum"))
                .sort_values("n", ascending=False))
-        txt = [ax.text(r.lon, r.lat, r.nome, fontsize=7, color="#1a1a1a", zorder=8, path_effects=HALO)
-               for r in rot.itertuples()]
+        txt += [ax.text(r.lon, r.lat, r.nome, fontsize=7, color="#1a1a1a", zorder=8, path_effects=HALO)
+                for r in rot.itertuples()]
+        alvo_x += list(rot.lon)
+        alvo_y += list(rot.lat)
+    for x, y, n in nomes_pontos:
+        txt.append(ax.text(x, y, n, fontsize=6.3, style="italic", color="#2b2b2b", zorder=8, path_effects=HALO))
+        alvo_x.append(x)
+        alvo_y.append(y)
+    if txt:
+        from adjustText import adjust_text
         for t in txt:
             t.set_clip_on(True)                 # nenhum nome sai da moldura do mapa
-        adjust_text(txt, target_x=list(rot.lon), target_y=list(rot.lat), objects=[escala, norte], ax=ax,
+        adjust_text(txt, target_x=alvo_x, target_y=alvo_y, objects=[escala, norte], ax=ax,
                     expand=(1.15, 1.35), force_text=(0.4, 0.6),
                     arrowprops=dict(arrowstyle="-", color="#555", lw=0.5), time_lim=4)
 

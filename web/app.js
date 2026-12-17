@@ -228,6 +228,7 @@ async function atualizarCamadasMapa() {
   }
 }
 function visibilidadeCamada(c) {
+  for (const r of rotulosPontos) if (r.cid === c.id) r.m.getElement().hidden = !c.visivel;
   for (const s of ["area", "contorno", "linha", "ponto"]) {
     const id = `c-${c.id}-${s}`;
     if (mapa.getLayer(id)) mapa.setLayoutProperty(id, "visibility", c.visivel ? "visible" : "none");
@@ -254,10 +255,32 @@ function desenharFrame(ext) {
   const f = ext ? [{ type: "Feature", geometry: { type: "Polygon", coordinates: [[[ext[0], ext[1]], [ext[2], ext[1]], [ext[2], ext[3]], [ext[0], ext[3]], [ext[0], ext[1]]]] } }] : [];
   mapa.getSource("frame")?.setData({ type: "FeatureCollection", features: f });
 }
+// nome dos pontos no mapa da tela, nas camadas em que a pessoa ligou a opção (etiquetas HTML: o mapa da tela não
+// tem fonte própria para texto, e assim funciona sem internet)
+const ROTULOS_MAX = 400;
+let rotulosPontos = [];
+async function atualizarRotulosPontos() {
+  rotulosPontos.forEach(({ m }) => m.remove());
+  rotulosPontos = [];
+  for (const c of E.camadas) {
+    const est = c.estilo ? JSON.parse(c.estilo) : {};
+    if (!est.rotulos) continue;
+    const gj = await api("GET", U(`/camadas/${c.id}/geojson`));
+    for (const f of gj.features) {
+      if (f.properties.tipo !== "ponto" || !f.properties.nome || rotulosPontos.length >= ROTULOS_MAX) continue;
+      const el = Object.assign(document.createElement("div"), { className: "rotulo-ponto", textContent: f.properties.nome });
+      const m = new maplibregl.Marker({ element: el, anchor: "left", offset: [7 * Math.max(0.5, Number(f.properties.escala) || 1), 0] })
+        .setLngLat(f.geometry.coordinates).addTo(mapa);
+      el.hidden = !c.visivel;
+      rotulosPontos.push({ m, cid: c.id });
+    }
+  }
+}
 async function atualizarMapa(enquadrar = false) {
   E.camadas = await api("GET", U("/camadas"));
   carregarLimites();
   await atualizarCamadasMapa();
+  atualizarRotulosPontos().catch((e) => aviso(e.message, true));
   const d = await atualizarLugaresMapa();
   desenharFrame(E.projeto?.frame);
   if (enquadrar) enquadrarDados(d);
@@ -603,7 +626,7 @@ TELAS.geo = async (p) => {
   p.append(lista, rodape());
 };
 // Caixa "Editar" da camada na etapa 3: nome na legenda e, se a camada tem pontos, ícone e tamanho.
-// Ícone e tamanho ficam no estilo da camada; "Do arquivo" volta ao que veio do Google Earth.
+// Ícone, tamanho e nomes dos pontos ficam no estilo da camada; "Do arquivo" volta ao que veio do Google Earth.
 function editorCamada(c) {
   const est = c.estilo ? JSON.parse(c.estilo) : {};
   const temPontos = /ponto/.test(c.tipos || "");
@@ -615,7 +638,8 @@ function editorCamada(c) {
   box.innerHTML = `<label class="campo">Nome na legenda<input data-c="nome" value="${esc(c.nome_legenda)}" placeholder="${esc(c.nome_original || "")}"></label>
     ${temPontos ? `<div class="linha-botoes">
       <label class="campo">Ícone dos pontos<select data-c="marcador"><option value="">Do arquivo</option>${opIcone}</select></label>
-      <label class="campo">Tamanho dos pontos<select data-c="escala"><option value="">Do arquivo</option>${opTam}</select></label></div>` : ""}
+      <label class="campo">Tamanho dos pontos<select data-c="escala"><option value="">Do arquivo</option>${opTam}</select></label></div>
+      <label class="check"><input type="checkbox" data-c="rotulos" ${est.rotulos ? "checked" : ""}> Escrever o nome dos pontos no mapa</label>` : ""}
     <p class="dica">Vale para o mapa da tela e o mapa final. As cores ficam na etapa Simbologia e o nome de cada ${temPontos ? "ponto" : "feição"}, na Classificação.</p>
     <div class="linha-botoes"><button class="pri" data-c="salvar">Salvar</button><button class="sec" data-c="cancelar">Cancelar</button></div>`;
   const fechar = () => { box.hidden = true; box.previousElementSibling?.querySelector("button.editar")?.setAttribute("aria-expanded", "false"); };
@@ -626,6 +650,7 @@ function editorCamada(c) {
       const mk = $("[data-c=marcador]", box).value, tam = $("[data-c=escala]", box).value;
       if (mk) novo.marcador = mk; else delete novo.marcador;
       if (tam) novo.escala = parseFloat(tam); else delete novo.escala;
+      if ($("[data-c=rotulos]", box).checked) novo.rotulos = true; else delete novo.rotulos;
     }
     await api("PATCH", U(`/camadas/${c.id}`), { nome_legenda: nome, estilo: novo });
     aviso(`${nome}: camada atualizada.`);
@@ -1358,13 +1383,13 @@ TELAS.simbologia = async (p) => {
     modo.onchange = mostrarValores;
     $("[data-a=aplicar]", r).onclick = async () => {
       const novo = {};   // ícone e tamanho (escolhidos na etapa 3) continuam
-      for (const k of ["marcador", "escala"]) if (est[k] != null) novo[k] = est[k];
+      for (const k of ["marcador", "escala", "rotulos"]) if (est[k] != null) novo[k] = est[k];
       $$("[data-k]", r).forEach((i) => { if (!i.closest("[hidden]")) novo[i.dataset.k] = i.type === "color" ? i.value : parseFloat(i.value); });
       if (modo.value) novo.por_atributo = { campo: modo.value, cores };
       await api("PATCH", U(`/camadas/${c.id}`), { estilo: novo }); aviso(`${c.nome_legenda}: cores aplicadas.`); await atualizarMapa(); irPara("simbologia");
     };
     $("[data-a=arquivo]", r).onclick = async () => {
-      const resto = Object.fromEntries(["marcador", "escala"].filter((k) => est[k] != null).map((k) => [k, est[k]]));
+      const resto = Object.fromEntries(["marcador", "escala", "rotulos"].filter((k) => est[k] != null).map((k) => [k, est[k]]));
       await api("PATCH", U(`/camadas/${c.id}`), { estilo: resto }); aviso(`${c.nome_legenda}: cores do arquivo de volta.`); await atualizarMapa(); irPara("simbologia"); };
     cdiv.append(r);
   }

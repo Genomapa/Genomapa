@@ -234,3 +234,25 @@ def test_icone_e_tamanho_dos_pontos(projeto, arquivos):
     C.alterar(projeto.id, cid, C.DadosCamada(estilo={}))      # "Do arquivo": volta ao ícone do KML
     pts = [f["properties"] for f in json.loads(C.geojson_camada(projeto, cid))["features"] if f["properties"]["tipo"] == "ponto"]
     assert all(p["marcador"] == "o" for p in pts)
+
+
+def test_nome_dos_pontos_no_mapa(projeto, arquivos, tmp_path):
+    """O nome dos pontos da camada só vai para o mapa final quando a opção está ligada."""
+    from app.api import camadas as C
+    from app.associacao import servico as S
+    from app.composicao import desenho as D
+    S.importar_camadas(projeto, arquivos[1], "lugares.kml")
+    cam = projeto.t["camadas"]
+    cid = cam[cam.tipos.astype(str).str.contains("ponto")].id.iat[0]
+    assert C.limpar_estilo({"rotulos": 0}) == {} and C.limpar_estilo({"rotulos": "sim"}) == {"rotulos": True}
+    escritos = []
+    original = D._desenhar_camadas
+    D._desenhar_camadas = lambda *a: (lambda r: (escritos.append(r[2]), r)[1])(original(*a))
+    try:
+        D.desenhar(projeto, str(tmp_path / "sem"), ("png",), dpi=60)
+        C.alterar(projeto.id, cid, C.DadosCamada(estilo={"rotulos": True}))
+        D.desenhar(projeto, str(tmp_path / "com"), ("png",), dpi=60)
+    finally:
+        D._desenhar_camadas = original
+    assert escritos[0] == []
+    assert {n for _, _, n in escritos[1]} >= {"Aldeia Alfa"}
