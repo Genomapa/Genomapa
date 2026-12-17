@@ -76,6 +76,11 @@ h3 { font-size: 13.5px; font-weight: 650; margin: 20px 0 8px; display: flex; ali
 h3::before { content: ""; width: 14px; height: 2px; border-radius: 2px; background: var(--urucum); flex: none; }
 p { margin: 6px 0; line-height: 1.5; }
 .dica { color: var(--suave); font-size: 13.5px; }
+ol.passos-dica { color: var(--suave); font-size: 13.5px; margin: 6px 0 10px; padding-left: 20px; display: grid; gap: 3px; }
+ol.passos-dica b { color: var(--tinta); font-weight: 650; }
+.etiqueta-opcional { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  letter-spacing: .02em; color: var(--destaque-escuro); background: var(--destaque-claro); border: 1px solid var(--destaque-meio); }
+
 h1 + .dica { font-size: 14px; margin-bottom: 4px; max-width: 60ch; }
 a { color: var(--destaque); }
 
@@ -149,6 +154,7 @@ input[type=range] { accent-color: var(--destaque); }
 .envio:hover, .envio.sobre { border-color: var(--destaque); background: var(--destaque-claro); color: var(--destaque-escuro); }
 .envio:hover::before, .envio.sobre::before { background-color: #fff; }
 .envio input { display: none; }
+.envio.lendo { border-style: solid; border-color: var(--destaque); background: var(--destaque-claro); color: var(--destaque-escuro); font-weight: 600; }
 .amostra { display: inline-block; width: 16px; height: 12px; border-radius: 3px; vertical-align: middle; flex: none; }
 .amostra.linha { height: 0; border-top: 3px solid; border-radius: 0; }
 .amostra.ponto { width: 10px; height: 10px; border-radius: 50%; border: 1px solid #333; }
@@ -157,6 +163,9 @@ input[type=range] { accent-color: var(--destaque); }
 .item-camada:hover { background: #fafaf7; }
 .item-camada .nome { flex: 1; min-width: 0; }
 .item-camada .nome small { display: block; color: var(--suave); }
+.item-camada .acoes-camada { display: flex; gap: 10px; flex: none; }
+.item-camada .acoes-camada button { min-height: 32px; padding: 5px 11px; }
+.item-camada .acoes-camada button.remover { width: 32px; padding: 0; font-size: 17px; line-height: 1; }
 .abas { display: flex; gap: 4px; margin: 14px 0; padding: 4px; background: #ebe3d3; border-radius: 10px; }
 .abas button { flex: 1 1 auto; white-space: nowrap; border: 0; background: none; padding: 7px 8px; cursor: pointer; color: var(--suave); border-radius: 7px;
   transition: background .15s, color .15s; }
@@ -255,7 +264,9 @@ table.tab input, table.tab select { width: 100%; padding: 4px 6px; border: 1px s
 .lugar-linha .ctl-linha button.confirmar { min-width: 110px; }
 .lugar-linha .ctl-linha button.marcar { white-space: nowrap; }
 .lugar-linha.marcando { background: var(--destaque-claro); border-radius: 8px; }
-.lugar-linha .fonte { font-size: 12px; margin-top: 5px; padding-left: 28px; }
+.lugar-linha .pe-lugar { display: flex; align-items: center; gap: 8px; margin-top: 5px; padding-left: 28px; }
+.lugar-linha .pe-lugar .fonte { flex: 1; min-width: 0; font-size: 12px; margin: 0; }
+.lugar-linha .pe-lugar .nome-mapa-bt { margin-left: auto; }
 .lugar-linha .ctl { padding-left: 28px; }
 .lugar-linha .erro-campo { padding: 2px 0 0; }
 .erro-campo { color: var(--alerta); font-size: 12.5px; line-height: 1.45; }
@@ -302,6 +313,8 @@ input[type=color] { width: 34px; height: 28px; border: 1px solid var(--linha); b
 .previa-barra { display: flex; justify-content: space-between; align-items: center; padding: 9px 16px; background: #fff; border-bottom: 1px solid var(--linha); }
 .previa-folha { flex: 1; overflow: auto; display: grid; place-items: center; padding: 22px; }
 .previa-folha img { max-width: 100%; max-height: 100%; box-shadow: 0 4px 24px rgba(0,0,0,.18); background: #fff; border-radius: 2px; }
+/* antes da primeira prévia ficar pronta não há imagem: nada de ícone de imagem quebrada */
+.previa-folha img:not([src]), .previa-folha img[src=""] { display: none; }
 .carregando { opacity: .55; pointer-events: none; position: relative; }
 .carregando::after { content: ""; position: fixed; top: var(--topo); left: 0; height: 2px; width: 40%; background: var(--destaque);
   animation: carregar 1s ease-in-out infinite; z-index: 10; }
@@ -334,6 +347,11 @@ input[type=color] { width: 34px; height: 28px; border: 1px solid var(--linha); b
 table.tab.larga { min-width: 900px; }
 table.tab.larga td:first-child input { min-width: 170px; }
 table.tab.larga td input { min-width: 80px; }
+/* Classificação: só Nome, Tipo e Período cabem no painel; o resto aparece com "Mostrar mais campos" */
+table.tab.larga.feicoes.so-basico { min-width: 0; width: 100%; table-layout: fixed; }
+table.tab.larga.feicoes.so-basico .extra { display: none; }
+table.tab.larga.feicoes.so-basico td input { min-width: 0; width: 100%; }
+table.tab.larga.feicoes.so-basico th:first-child { width: 46%; }
 
 /* Ajuda e aviso de versão nova */
 .links-ajuda { display: flex; gap: 4px; margin-left: 4px; white-space: nowrap; }

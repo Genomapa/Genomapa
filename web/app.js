@@ -71,15 +71,24 @@ function amostraCamada(c) {
     : t === "ponto" ? `<span class="amostra ponto" style="background:#d62728"></span>`
     : `<span class="amostra" style="background:#c9b26b;opacity:.8;border:1px solid #8a7a3a"></span>`;
 }
+// "6 ponto, 1 area" (como vem do arquivo) → "6 pontos, 1 área"
+const NOMES_TIPOS = { ponto: ["ponto", "pontos"], linha: ["linha", "linhas"], area: ["área", "áreas"], "área": ["área", "áreas"] };
+const textoTipos = (t) => String(t || "").replace(/(\d+) (ponto|linha|area|área)\b/g, (_, n, tp) => plural(+n, ...NOMES_TIPOS[tp]));
 function zonaEnvio(texto, aceita, aoEnviar) {
   const d = document.createElement("label");
   d.className = "envio";
   d.innerHTML = `${esc(texto)}<input type="file" multiple accept="${esc(aceita)}">`;
   const inp = d.querySelector("input");
-  inp.addEventListener("change", () => inp.files.length && aoEnviar([...inp.files]));
+  const enviar = async (fs) => {
+    if (!fs.length) return;
+    const nomes = fs.length === 1 ? fs[0].name : `${fs.length} arquivos`;
+    d.classList.add("lendo"); d.firstChild.textContent = `Lendo ${nomes}…`;
+    try { await aoEnviar(fs); } finally { d.classList.remove("lendo"); d.firstChild.textContent = texto; inp.value = ""; }
+  };
+  inp.addEventListener("change", () => enviar([...inp.files]));
   d.addEventListener("dragover", (e) => { e.preventDefault(); d.classList.add("sobre"); });
   d.addEventListener("dragleave", () => d.classList.remove("sobre"));
-  d.addEventListener("drop", (e) => { e.preventDefault(); d.classList.remove("sobre"); aoEnviar([...e.dataTransfer.files]); });
+  d.addEventListener("drop", (e) => { e.preventDefault(); d.classList.remove("sobre"); enviar([...e.dataTransfer.files]); });
   return d;
 }
 
@@ -136,6 +145,8 @@ function iniciarMapa() {
     mapa.addLayer({ id: "realce-ponto", type: "circle", source: "realce", filter: ["==", ["geometry-type"], "Point"],
       paint: { "circle-radius": 9, "circle-color": "rgba(196,61,29,.16)", "circle-stroke-color": "#c43d1d", "circle-stroke-width": 3 } });
     ligarEventosMapa();
+    // zoom, arrasto ou giro feitos pela pessoa: daí em diante o app não reenquadra o mapa sozinho
+    mapa.on("movestart", (e) => { if (e.originalEvent) E.mapaMexido = true; });
     if (E.pid) atualizarMapa(true);
   });
   $("#base-mapa").addEventListener("change", async (e) => {
@@ -455,7 +466,7 @@ async function apagarProjeto(x) {
   irPara("projeto");
 }
 async function abrirProjeto(pid, etapa) {
-  E.pid = pid;
+  E.pid = pid; E.mapaMexido = false;
   try { localStorage.setItem("genomapa-projeto", pid); } catch (_) { /* navegador sem armazenamento */ }
   E.projeto = await api("GET", U(""));
   $("#base-mapa").value = E.projeto.composicao?.fundo || "simples";
@@ -490,7 +501,7 @@ TELAS.genealogia = async (p) => {
       <div class="numeros"><span><b>${num(g.pessoas)}</b> pessoas</span><span><b>${num(g.familias)}</b> famílias</span>
       <span><b>${ger.length}</b> gerações</span><span><b>${num(g.com_lugar)}</b> com lugar</span></div>
       <figure class="geracoes" style="--cor-gen:${esc(g.cor)}">
-        <figcaption>Pessoas por geração <span><i class="com"></i>com lugar no mapa <i class="sem"></i>ainda sem lugar</span></figcaption>
+        <figcaption>Pessoas por geração <span><i class="com"></i>com lugar identificado <i class="sem"></i>ainda sem lugar</span></figcaption>
         ${ger.map(([k, v]) => { const cl = (g.geracoes_com_lugar || {})[k] || 0; return `
         <div class="ger-linha" title="Geração ${k}: ${plural(v, "pessoa", "pessoas")}, ${num(cl)} com lugar">
           <span class="ger-rot">${k}ª</span>
@@ -532,8 +543,11 @@ TELAS.geo = async (p) => {
       const r = await enviarArquivos(U("/camadas"), fs);
       const erros = r.filter((x) => x.erro);
       if (erros.length) aviso(erros.map((x) => `${x.arquivo}: ${x.erro}`).join(" | "), true);
-      else aviso(r.map((x) => `${x.arquivo}: ${x.camadas.length} camada(s), ${num(x.feicoes)} feições`).join(" | "));
+      else aviso(r.map((x) => `${x.arquivo}: ${plural(x.camadas.length, "camada", "camadas")}, ${plural(x.feicoes, "feição", "feições")}`).join(" | "));
       await atualizarMapa();
+      const novas = E.camadas.filter((c) => r.some((x) => !x.erro && x.arquivo === c.arquivo));
+      const feics = (await Promise.all(novas.map((c) => api("GET", U(`/camadas/${c.id}/feicoes`))))).flat();
+      aproximarSeParado(feics.map((f) => f.caixa));
     });
     irPara("geo");
   }));
@@ -550,8 +564,8 @@ TELAS.geo = async (p) => {
       const d = document.createElement("div");
       d.className = "item-camada";
       d.innerHTML = `<input type="checkbox" ${c.visivel ? "checked" : ""}> ${amostraCamada(c)}
-        <div class="nome">${esc(c.nome_legenda)}<small>${esc(c.tipos)} · ${esc(c.categoria)}</small></div>
-        <button class="peq" title="Aproximar">ver</button><button class="peq perigo" title="Remover camada">×</button>`;
+        <div class="nome">${esc(c.nome_legenda)}<small>${esc(textoTipos(c.tipos))} · ${esc(c.categoria)}</small></div>
+        <div class="acoes-camada"><button class="peq sec" title="Aproximar o mapa desta camada">Aproximar</button><button class="peq perigo remover" title="Remover camada" aria-label="Remover a camada ${esc(c.nome_legenda)}">×</button></div>`;
       $("input", d).onchange = async (e) => { c.visivel = e.target.checked; visibilidadeCamada(c); await api("PATCH", U(`/camadas/${c.id}`), { visivel: c.visivel }); };
       $$("button", d)[0].onclick = async () => { const fs = await api("GET", U(`/camadas/${c.id}/feicoes`)); zoomCaixas(fs.map((f) => f.caixa)); };
       $$("button", d)[1].onclick = async () => { if (confirm(`Remover a camada "${c.nome_legenda}"?`)) { await api("DELETE", U(`/camadas/${c.id}`)); await atualizarMapa(); irPara("geo"); } };
@@ -617,6 +631,13 @@ async function listarReferencias(caixa) {
     caixa.append(el);
   }
 }
+// Depois de enviar arquivos ou procurar coordenadas: aproxima da área dos dados, se a pessoa ainda não mexeu no mapa.
+function aproximarSeParado(cx) {
+  if (E.mapaMexido || !mapaPronto || !cx?.length) return;
+  const b = [Math.min(...cx.map((c) => c[0])), Math.min(...cx.map((c) => c[1])), Math.max(...cx.map((c) => c[2])), Math.max(...cx.map((c) => c[3]))];
+  mapa.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: { top: 100, bottom: 50, left: 60, right: 60 }, maxZoom: 10 });
+}
+const caixasLugares = (d) => (d?.lugares?.features || []).map(({ geometry: { coordinates: [x, y] } }) => [x, y, x, y]);
 function zoomCaixas(cx) {
   if (!cx.length) return;
   const b = [Math.min(...cx.map((c) => c[0])), Math.min(...cx.map((c) => c[1])), Math.max(...cx.map((c) => c[2])), Math.max(...cx.map((c) => c[3]))];
@@ -630,8 +651,8 @@ TELAS.classificacao = async (p) => {
   const gens = E.projeto.genealogias || [];
   const cats = E.config.categorias;
   const todas = [...new Set([...cats.ponto, ...cats.linha, ...cats.area])];
-  p.innerHTML = `<h1>Classificação</h1><p class="dica">Diga o que cada camada representa. O nome na legenda pode ser diferente do nome do arquivo; a categoria orienta a simbologia; a fonte entra automaticamente nas fontes do mapa.</p>
-    <label class="campo">Camada<select id="cl-camada">${E.camadas.map((c) => `<option value="${esc(c.id)}">${esc(c.nome_legenda)} (${esc(c.tipos)})</option>`).join("")}</select></label>
+  p.innerHTML = `<h1>Classificação <span class="etiqueta-opcional">opcional</span></h1><p class="dica"><b>Dá para pular esta etapa:</b> sem ela, o mapa usa o nome dos arquivos. Aqui você diz o que cada camada representa: o nome na legenda pode ser diferente do nome do arquivo, a categoria orienta a simbologia e a fonte entra sozinha nas fontes do mapa.</p>
+    <label class="campo">Camada<select id="cl-camada">${E.camadas.map((c) => `<option value="${esc(c.id)}">${esc(c.nome_legenda)} (${esc(textoTipos(c.tipos))})</option>`).join("")}</select></label>
     <div id="cl-ficha"></div>`;
   const ficha = $("#cl-ficha", p);
   const mostrar = async () => {
@@ -642,34 +663,39 @@ TELAS.classificacao = async (p) => {
       <label class="campo">Categoria<select id="cl-cat">${opc.map((o) => `<option ${o === c.categoria ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></label></div>
       <label class="campo">Fonte desta camada<input id="cl-fonte" value="${esc(c.fonte || "")}" placeholder="Ex.: FUNAI, 2025; Arquivo histórico X"></label>
       <div class="dica">Nome original: ${esc(c.nome_original)} · arquivo ${esc(c.arquivo)}</div>
-      <div class="linha-botoes"><button class="pri" id="cl-salvar">Salvar camada</button></div></div>
-      <h2>Feições</h2><p class="dica">Preencha os atributos de cada feição (nome da terra, tipo, período, proprietário/família, genealogia relacionada, fonte). Clique no nome para ver no mapa. As alterações são salvas ao sair do campo.</p>
-      <div class="rolagem"><table class="tab larga"><thead><tr><th>Nome</th><th>Tipo</th><th>Período</th><th>Proprietário / família</th><th>Genealogia</th><th>Fonte</th><th>Obs.</th></tr></thead><tbody id="cl-feic"></tbody></table></div>`;
+      <div class="linha-botoes"><button class="pri" id="cl-salvar">Salvar nome, categoria e fonte</button></div></div>
+      <h2>Feições</h2><p class="dica">Se quiser, preencha os atributos de cada feição. Clique no nome para ver no mapa. Cada campo é salvo ao sair dele.</p>
+      <label class="check"><input type="checkbox" id="cl-mais" ${E.clMais ? "checked" : ""}> Mostrar mais campos (proprietário/família, genealogia, fonte, observações)</label>
+      <div class="rolagem"><table class="tab larga feicoes ${E.clMais ? "" : "so-basico"}"><thead><tr><th>Nome</th><th>Tipo</th><th>Período</th><th class="extra">Proprietário / família</th><th class="extra">Genealogia</th><th class="extra">Fonte</th><th class="extra">Obs.</th></tr></thead><tbody id="cl-feic"></tbody></table></div>`;
+    $("#cl-mais").onchange = (e) => { E.clMais = e.target.checked; $("table.feicoes", ficha).classList.toggle("so-basico", !E.clMais); };
     $("#cl-salvar").onclick = async () => {
       await api("PATCH", U(`/camadas/${c.id}`), { nome_legenda: $("#cl-nome").value, categoria: $("#cl-cat").value, fonte: $("#cl-fonte").value });
-      E.camadas = await api("GET", U("/camadas")); aviso("Camada salva.");
-      const s = $("#cl-camada"); s.options[s.selectedIndex].textContent = `${$("#cl-nome").value} (${c.tipos})`;
+      E.camadas = await api("GET", U("/camadas")); aviso("Camada salva."); jaSalvou();
+      const s = $("#cl-camada"); s.options[s.selectedIndex].textContent = `${$("#cl-nome").value} (${textoTipos(c.tipos)})`;
     };
     const fs = await api("GET", U(`/camadas/${c.id}/feicoes`));
     const lim = fs.slice(0, 400);
     $("#cl-feic").innerHTML = lim.map((f) => `<tr data-id="${f.id}">
       <td><input data-k="nome" value="${esc(f.nome)}" title="${esc(f.tipo)}"></td>
       <td><input data-k="f_tipo" value="${esc(f.f_tipo)}"></td><td><input data-k="f_periodo" value="${esc(f.f_periodo)}"></td>
-      <td><input data-k="f_proprietario" value="${esc(f.f_proprietario)}"></td>
-      <td><select data-k="f_genealogia"><option value=""></option>${gens.map((g) => `<option value="${esc(g.id)}" ${g.id === f.f_genealogia ? "selected" : ""}>${esc(g.nome)}</option>`).join("")}</select></td>
-      <td><input data-k="f_fonte" value="${esc(f.f_fonte)}"></td><td><input data-k="f_obs" value="${esc(f.f_obs)}"></td></tr>`).join("")
+      <td class="extra"><input data-k="f_proprietario" value="${esc(f.f_proprietario)}"></td>
+      <td class="extra"><select data-k="f_genealogia"><option value=""></option>${gens.map((g) => `<option value="${esc(g.id)}" ${g.id === f.f_genealogia ? "selected" : ""}>${esc(g.nome)}</option>`).join("")}</select></td>
+      <td class="extra"><input data-k="f_fonte" value="${esc(f.f_fonte)}"></td><td class="extra"><input data-k="f_obs" value="${esc(f.f_obs)}"></td></tr>`).join("")
       + (fs.length > lim.length ? `<tr><td colspan="7" class="dica">Mostrando 400 de ${num(fs.length)} feições.</td></tr>` : "");
     $$("#cl-feic tr[data-id]").forEach((tr) => {
       const f = fs.find((x) => String(x.id) === tr.dataset.id);
       tr.querySelector("[data-k=nome]").addEventListener("focus", () => { $$("#cl-feic tr").forEach((x) => x.classList.remove("sel")); tr.classList.add("sel"); zoomCaixas([f.caixa]); });
       $$("[data-k]", tr).forEach((inp) => inp.addEventListener("change", async () => {
-        await api("PATCH", U(`/feicoes/${f.id}`), { [inp.dataset.k]: inp.value }).catch((e) => aviso(e.message, true));
+        await api("PATCH", U(`/feicoes/${f.id}`), { [inp.dataset.k]: inp.value }).then(jaSalvou).catch((e) => aviso(e.message, true));
       }));
     });
   };
+  // enquanto nada foi salvo aqui, o botão diz que a etapa pode ser pulada
+  const rod = rodape("Pular para Associações →");
+  const jaSalvou = () => { $(".pri", rod).textContent = "Avançar: Associações →"; };
   $("#cl-camada").onchange = mostrar;
   await mostrar();
-  p.append(rodape());
+  p.append(rod);
 };
 
 // 5. Associações ------------------------------------------------------
@@ -747,6 +773,9 @@ async function atualizarResumoAssoc() {
   };
   pinta("lugares", lgOk, lg.length, ["lugar confirmado", "lugares confirmados"]);
   pinta("cores", crOk, cr.length, ["cor confirmada", "cores confirmadas"]);
+  // as cores já entram no mapa como sugeridas: dizer isso, para ninguém achar que precisa confirmar antes de seguir
+  const nCores = $("[data-num=cores]");
+  if (nCores && cr.length && !crOk) nCores.textContent = `${plural(cr.length, "sugerida", "sugeridas")} pela cor do GenoPro · confira na aba Cores`;
   const r = $("#as-resumo");
   if (!r) return;
   const faltam = [lg.length - lgOk && plural(lg.length - lgOk, "localização", "localizações"), cr.length - crOk && plural(cr.length - crOk, "cor", "cores")].filter(Boolean);
@@ -785,7 +814,9 @@ function nomeFonte(fonte) {
 
 async function abaLugares(d) {
   E.lugares = await api("GET", U("/lugares"));
-  d.innerHTML = `<p class="dica">Para cada lugar, escolha a sugestão certa, digite a coordenada ou marque o ponto no mapa, e clique em Confirmar. Clique no nome para ver o lugar no mapa.</p>
+  d.innerHTML = `<ol class="passos-dica"><li>Clique em <b>Procurar coordenadas</b>: o GenoMapa procura cada lugar nos seus arquivos e, se marcado, na internet.</li>
+      <li>Confira a sugestão de cada lugar (clique no nome para ver no mapa). Se estiver errada, escolha outra, digite a coordenada ou marque o ponto no mapa.</li>
+      <li>Clique em <b>Confirmar</b>.</li></ol>
     <div class="linha-botoes busca-linha"><button class="pri com-ico" id="lg-buscar">${icone("busca")}Procurar coordenadas</button>
       <label class="check"><input type="checkbox" id="lg-internet" ${E.buscaInternet === false ? "" : "checked"}> procurar também na internet (FUNAI, IBGE, OpenStreetMap)</label></div>
     <div id="lg-massa" class="linha-botoes massa"></div>
@@ -825,6 +856,7 @@ async function abaLugares(d) {
     E.buscaInternet = $("#lg-internet", d).checked;
     const r = await api("POST", U("/lugares/buscar"), { internet: E.buscaInternet, raio_km: 700 });
     aviso(`${r.sugeridos} de ${plural(r.total, "lugar", "lugares")} com sugestão.`); await recarregar();
+    aproximarSeParado(caixasLugares(await api("GET", U("/mapa"))));
   });
   const add = async () => {
     const n = $("#lg-novo", d).value.trim();
@@ -845,16 +877,17 @@ async function abaLugares(d) {
     const idErro = `lg-erro-${esc(l.id)}`;
     const est = () => (l.estado === "confirmada" ? "confirmada" : l.lat != null ? "sugerida" : "sem");
     div.classList.add(est());
-    div.innerHTML = `<div class="cab"><span class="marca-estado ${est()}" aria-hidden="true">${icone("check")}</span><button type="button" class="nome-lugar" title="Ver no mapa">${esc(l.nome)}</button><button type="button" class="peq sec com-ico nome-mapa-bt" aria-expanded="false" title="Escolher um nome mais curto para aparecer no mapa (o nome da genealogia não muda)">${icone("lapis")}<span></span></button><span class="chip-pessoas" title="${plural(l.pessoas, "pessoa", "pessoas")} neste lugar">${icone("pessoa")}${num(l.pessoas)}</span>${selo(l.estado, "local")}</div>
-      <div class="nome-mapa" hidden><label>Nome no mapa <input class="nm-inp" maxlength="60" value="${esc(l.nome_mapa || "")}" placeholder="${esc(l.nome)}" aria-describedby="nm-dica-${esc(l.id)}"></label><button type="button" class="peq nm-salvar">Salvar</button><button type="button" class="peq sec nm-limpar">Usar o original</button>
-        <div class="dica" id="nm-dica-${esc(l.id)}">Só muda o nome escrito no mapa. Na genealogia, o lugar continua como “${esc(l.nome)}”.</div></div>
+    div.innerHTML = `<div class="cab"><span class="marca-estado ${est()}" aria-hidden="true">${icone("check")}</span><button type="button" class="nome-lugar" title="Ver no mapa">${esc(l.nome)}</button><span class="chip-pessoas" title="${plural(l.pessoas, "pessoa", "pessoas")} neste lugar">${icone("pessoa")}${num(l.pessoas)}</span>${selo(l.estado, "local")}</div>
       <div class="ctl">
         <select aria-label="Sugestões de localização para ${esc(l.nome)}">${cands.map((c, i) => `<option value="${i}" ${i === idx ? "selected" : ""}>${esc(c.rotulo.split(" — ")[0])} · ${esc(nomeFonte(c.fonte))}${c.dist ? ` · a ${num(Math.round(c.dist))} km do centro da região` : ""}</option>`).join("")}
-          <option value="-1" ${idx < 0 ? "selected" : ""}>${cands.length ? "Outra localização (digitar abaixo)" : "Nenhuma sugestão: digite abaixo"}</option></select>
-        <div class="ctl-linha"><input value="${esc(atual)}" placeholder="-27.76, -53.01" inputmode="decimal" aria-label="Latitude e longitude de ${esc(l.nome)}" aria-describedby="${idErro}"><button type="button" class="peq com-ico marcar" title="Clicar no mapa onde fica ${esc(l.nome)}">${icone("pino")}<span>Marcar no mapa</span></button><button class="peq confirmar">Confirmar</button></div>
+          <option value="-1" ${idx < 0 ? "selected" : ""}>${cands.length ? "Outra localização (digitar abaixo)" : l.buscado ? "Nenhuma sugestão encontrada: digite abaixo" : "Ainda não procurado: use Procurar coordenadas"}</option></select>
+        <div class="ctl-linha"><input value="${esc(atual)}" placeholder="latitude, longitude" inputmode="decimal" aria-label="Latitude e longitude de ${esc(l.nome)}" aria-describedby="${idErro}"><button type="button" class="peq com-ico marcar" title="Clicar no mapa onde fica ${esc(l.nome)}">${icone("pino")}<span>Marcar no mapa</span></button><button class="peq confirmar">Confirmar</button></div>
         <div class="erro-campo" id="${idErro}" hidden></div>
       </div>
-      <div class="dica fonte">${l.fonte ? `Localização atual: ${esc(nomeFonte(l.fonte))}${deArquivo(l) ? ` (${esc(l.fonte.replace(/^seu arquivo \(|\)$/g, ""))})` : ""}` : "Ainda sem localização."}</div>`;
+      <div class="pe-lugar"><div class="dica fonte">${l.fonte ? `Localização atual: ${esc(nomeFonte(l.fonte))}${deArquivo(l) ? ` (${esc(l.fonte.replace(/^seu arquivo \(|\)$/g, ""))})` : ""}` : (l.buscado ? "Ainda sem localização." : "Ainda sem localização: clique em Procurar coordenadas, lá em cima.")}</div>
+        <button type="button" class="peq sec com-ico nome-mapa-bt" aria-expanded="false" title="Escolher um nome mais curto para aparecer no mapa (o nome da genealogia não muda)">${icone("lapis")}<span></span></button></div>
+      <div class="nome-mapa" hidden><label>Nome no mapa <input class="nm-inp" maxlength="60" value="${esc(l.nome_mapa || "")}" placeholder="${esc(l.nome)}" aria-describedby="nm-dica-${esc(l.id)}"></label><button type="button" class="peq nm-salvar">Salvar</button><button type="button" class="peq sec nm-limpar">Usar o original</button>
+        <div class="dica" id="nm-dica-${esc(l.id)}">Só muda o nome escrito no mapa. Na genealogia, o lugar continua como “${esc(l.nome)}”.</div></div>`;
     // nome curto só para o mapa (nomes longos do GenoPro poluem o mapa final)
     const [bNm, caixaNm, inpNm] = [$(".nome-mapa-bt", div), $(".nome-mapa", div), $(".nm-inp", div)];
     const pintarNm = () => {
@@ -875,7 +908,7 @@ async function abaLugares(d) {
     $(".nm-salvar", div).onclick = () => salvarNm(inpNm.value);
     $(".nm-limpar", div).onclick = () => salvarNm("");
     inpNm.onkeydown = (e) => { if (e.key === "Enter") salvarNm(inpNm.value); if (e.key === "Escape") { inpNm.value = l.nome_mapa || ""; bNm.click(); bNm.focus(); } };
-    const [sel, inp, bt, erro, bMarcar] = [$("select", div), $("input", div), $(".ctl-linha .confirmar", div), $(".erro-campo", div), $(".ctl-linha .marcar", div)];
+    const [sel, inp, bt, erro, bMarcar] = [$("select", div), $(".ctl-linha input", div), $(".ctl-linha .confirmar", div), $(".erro-campo", div), $(".ctl-linha .marcar", div)];
     let insistir = null;   // coordenada que já recebeu um alerta de distância: o segundo clique confirma
     const mostrarErro = (msg) => { erro.textContent = msg || ""; erro.hidden = !msg; inp.setAttribute("aria-invalid", msg ? "true" : "false"); };
     const previa = (lat, lon) => { realcar({ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: {} }); mapa.flyTo({ center: [lon, lat], zoom: Math.max(mapa.getZoom(), 8) }); };

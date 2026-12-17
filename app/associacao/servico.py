@@ -48,7 +48,7 @@ def _garantir_lugar(p: Projeto, nome: str) -> str:
     while lid in set(lg.id):
         lid, n = f"{base}-{n}", n + 1
     p.t["lugares"] = pd.concat([lg, pd.DataFrame([dict(id=lid, nome=nome, chave=k, lat=None, lon=None, fonte="",
-                                                        estado="sem coordenada", feicao=pd.NA, candidatos="[]",
+                                                        estado="sem coordenada", feicao=pd.NA, candidatos="",
                                                         nome_mapa=None)])],
                                ignore_index=True)
     return lid
