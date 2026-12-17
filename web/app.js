@@ -1364,6 +1364,7 @@ TELAS.simbologia = async (p) => {
     const modo = $("[data-a=modo]", r), unica = $(".cor-unica", r), porValor = $(".por-valor", r);
     // cores de cada valor: as que já estavam salvas, e para os novos, a próxima da paleta
     const cores = { ...(pa.cores || {}) };
+    const nomesLeg = { ...(pa.rotulos || {}) };   // nome de cada valor na legenda (vazio = o próprio valor)
     const mostrarValores = async () => {
       const campo = modo.value;
       unica.hidden = !!campo; porValor.hidden = !campo;
@@ -1371,9 +1372,13 @@ TELAS.simbologia = async (p) => {
       const vs = await api("GET", U(`/camadas/${c.id}/valores?campo=${encodeURIComponent(campo)}`));
       let i = Object.keys(cores).length;
       for (const v of vs) if (!cores[v.valor]) cores[v.valor] = PALETA_ATRIBUTO[i++ % PALETA_ATRIBUTO.length];
-      porValor.innerHTML = `<p class="dica">Uma cor para cada valor de “${esc(modo.selectedOptions[0].textContent.replace(/^Por /, "").replace(/ \(.*$/, ""))}”. Os ${vs.length >= 60 ? "60 valores mais comuns" : "valores"} aparecem também na legenda do mapa final.</p>
-        <ul class="valores-cor">${vs.map((v, j) => `<li><input type="color" data-v="${j}" value="${esc(cores[v.valor])}" aria-label="Cor para ${esc(v.valor || "sem valor")}"><span class="valor">${esc(v.valor || "(sem valor)")}</span><span class="dica">${plural(v.n, "feição", "feições")}</span></li>`).join("")}</ul>`;
+      porValor.innerHTML = `<p class="dica">Uma cor para cada valor de “${esc(modo.selectedOptions[0].textContent.replace(/^Por /, "").replace(/ \(.*$/, ""))}”. Os ${vs.length >= 60 ? "60 valores mais comuns" : "valores"} aparecem também na legenda do mapa final; à direita, dá para escrever como cada um aparece lá.</p>
+        <ul class="valores-cor">${vs.map((v, j) => `<li><input type="color" data-v="${j}" value="${esc(cores[v.valor])}" aria-label="Cor para ${esc(v.valor || "sem valor")}"><span class="valor" title="${esc(v.valor || "(sem valor)")}">${esc(v.valor || "(sem valor)")}</span><span class="dica">${plural(v.n, "feição", "feições")}</span><input type="text" class="nome-leg" data-l="${j}" value="${esc(nomesLeg[v.valor] || "")}" placeholder="Nome na legenda" aria-label="Nome na legenda para ${esc(v.valor || "sem valor")}"></li>`).join("")}</ul>`;
       $$("[data-v]", porValor).forEach((inp) => (inp.oninput = () => (cores[vs[+inp.dataset.v].valor] = inp.value)));
+      $$("[data-l]", porValor).forEach((inp) => (inp.oninput = () => {
+        const v = vs[+inp.dataset.l].valor, t = inp.value.trim();
+        if (t) nomesLeg[v] = t; else delete nomesLeg[v];
+      }));
     };
     api("GET", U(`/camadas/${c.id}/campos`)).then((cs) => {
       modo.insertAdjacentHTML("beforeend", cs.filter((x) => x.distintos > 1).map((x) =>
@@ -1385,7 +1390,7 @@ TELAS.simbologia = async (p) => {
       const novo = {};   // ícone e tamanho (escolhidos na etapa 3) continuam
       for (const k of ["marcador", "escala", "rotulos"]) if (est[k] != null) novo[k] = est[k];
       $$("[data-k]", r).forEach((i) => { if (!i.closest("[hidden]")) novo[i.dataset.k] = i.type === "color" ? i.value : parseFloat(i.value); });
-      if (modo.value) novo.por_atributo = { campo: modo.value, cores };
+      if (modo.value) novo.por_atributo = { campo: modo.value, cores, ...(Object.keys(nomesLeg).length ? { rotulos: nomesLeg } : {}) };
       await api("PATCH", U(`/camadas/${c.id}`), { estilo: novo }); aviso(`${c.nome_legenda}: cores aplicadas.`); await atualizarMapa(); irPara("simbologia");
     };
     $("[data-a=arquivo]", r).onclick = async () => {

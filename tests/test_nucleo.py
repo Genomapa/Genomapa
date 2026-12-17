@@ -256,3 +256,13 @@ def test_nome_dos_pontos_no_mapa(projeto, arquivos, tmp_path):
         D._desenhar_camadas = original
     assert escritos[0] == []
     assert {n for _, _, n in escritos[1]} >= {"Aldeia Alfa"}
+
+
+def test_nome_na_legenda_por_valor():
+    """Na legenda, o valor colorido aparece com o nome escrito pela pessoa; sem nome, com o próprio valor."""
+    import pandas as pd
+    from app.simbologia import atributo as AT
+    g = pd.DataFrame({"f_tipo": ["pari", "pari", "acampamento"]})
+    est = {"por_atributo": {"campo": "f_tipo", "cores": {"pari": "#111111", "acampamento": "#222222"},
+                            "rotulos": {"pari": "Armadilha de pesca (pari)", "acampamento": "  "}}}
+    assert AT.itens_legenda(g, est) == [("Armadilha de pesca (pari)", "#111111"), ("acampamento", "#222222")]

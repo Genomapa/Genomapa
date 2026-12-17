@@ -258,7 +258,7 @@ def _desenhar_camadas(ax, camadas, caixa, projetor):
                 elif len(l):
                     vals.append(Line2D([], [], color=cor, lw=1.6, label=valor))
                 else:
-                    vals.append(Line2D([], [], ls="", marker=moda(pt.marcador), color=cor, mec="#333333", ms=5, label=valor))
+                    vals.append(Line2D([], [], ls="", marker=moda(pt.marcador), color=cor, mec="#333333", mew=0.4, ms=7, label=valor))
             grupos.append((nome, vals))
         if len(a):
             a.plot(ax=ax, facecolor=[to_rgba(c, float(al)) for c, al in zip(a.cor_area, a.alfa_area)],
@@ -282,7 +282,7 @@ def _desenhar_camadas(ax, camadas, caixa, projetor):
                         markersize=[max(6.0, 12 * float(e)) for e in gm.escala],
                         edgecolor="#333333", linewidth=0.3, zorder=2.8)
             if not por_valor:
-                itens.append(Line2D([], [], ls="", marker=moda(pt.marcador), color=moda(pt.cor_ponto), mec="#333333", ms=5,
+                itens.append(Line2D([], [], ls="", marker=moda(pt.marcador), color=moda(pt.cor_ponto), mec="#333333", mew=0.4, ms=7,
                                     label=nome + (" (pontos)" if (len(a) or len(l)) else "")))
     return itens, grupos, nomes_pontos
 

@@ -144,6 +144,7 @@ input[type=range] { accent-color: var(--destaque); }
 .valores-cor li:hover { background: var(--fundo); }
 .valores-cor .valor { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .valores-cor input[type=color] { width: 30px; height: 24px; }
+.valores-cor input.nome-leg { flex: 0 1 150px; min-width: 90px; padding: 3px 7px; font-size: 12.5px; }
 .projeto-info { flex: 1; min-width: 0; }
 .numeros { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 6px; color: var(--suave); font-size: 13px; }
 .numeros b { color: var(--tinta); font-size: 15px; font-variant-numeric: tabular-nums; }

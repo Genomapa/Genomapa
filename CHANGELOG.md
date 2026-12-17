@@ -5,6 +5,8 @@
 ### Dados geográficos
 - **Editar camada:** cada camada ganhou o botão "Editar", para mudar o nome na legenda e, nas camadas com pontos, o ícone (círculo, quadrado, triângulo, losango, estrela, cruz ou pentágono) e o tamanho (pequeno a muito grande). "Do arquivo" volta ao que veio do Google Earth. Vale para o mapa da tela e o mapa final.
 - **Nome dos pontos no mapa (opcional):** na mesma caixa "Editar", a opção "Escrever o nome dos pontos no mapa" põe o nome de cada ponto da camada no mapa da tela e no mapa final, em itálico, afastado dos nomes dos lugares. Vem desligada.
+- **Nome de cada valor na legenda:** na Simbologia, ao colorir uma camada por um campo (por exemplo, o Tipo), cada valor ganha um campo "Nome na legenda": "pari" pode aparecer como "Armadilha de pesca (pari)". Vazio, a legenda mostra o valor como está.
+- Os ícones dos pontos na legenda do mapa final ficaram maiores, com contorno fino, para a cor de cada um aparecer.
 - O mapa da tela agora desenha os pontos das camadas com o ícone e o tamanho de cada um, como no mapa final (antes eram todos bolinhas iguais).
 
 ### Primeiro uso mais claro

@@ -90,13 +90,15 @@ def aplicar(g: pd.DataFrame, est: dict) -> pd.DataFrame:
 
 
 def itens_legenda(g: pd.DataFrame, est: dict, limite: int = 12) -> list[tuple[str, str]]:
-    """(valor, cor) de cada valor presente, na ordem do mais comum; o resto vira "outros"."""
+    """(nome na legenda, cor) de cada valor presente, na ordem do mais comum; o resto vira "outros".
+    O nome é o que a pessoa escreveu para o valor (por_atributo["rotulos"]) ou, se nada, o próprio valor."""
     pa = (est or {}).get("por_atributo") or {}
     if not pa.get("campo"):
         return []
     cores, outra = pa.get("cores") or {}, pa.get("outros") or COR_OUTROS
     cont = valores(g, pa["campo"]).value_counts()
-    itens = [(v or "(sem valor)", cores.get(v, outra)) for v in cont.index[:limite]]
+    nomes = {k: str(t).strip() for k, t in (pa.get("rotulos") or {}).items() if str(t or "").strip()}
+    itens = [(nomes.get(v) or v or "(sem valor)", cores.get(v, outra)) for v in cont.index[:limite]]
     if len(cont) > limite:
         itens.append(("outros", outra))
     return itens
