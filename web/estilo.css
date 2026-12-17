@@ -144,6 +144,7 @@ input[type=range] { accent-color: var(--destaque); }
 .valores-cor li:hover { background: var(--fundo); }
 .valores-cor .valor { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .valores-cor input[type=color] { width: 30px; height: 24px; }
+.valores-cor input.nome-leg { flex: 0 1 150px; min-width: 90px; padding: 3px 7px; font-size: 12.5px; }
 .projeto-info { flex: 1; min-width: 0; }
 .numeros { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 6px; color: var(--suave); font-size: 13px; }
 .numeros b { color: var(--tinta); font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -440,3 +441,7 @@ table.tab.larga.feicoes.so-basico th:first-child { width: 46%; }
 .linha-decada .rot { min-width: 84px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .linha-decada select { width: auto; }
 .linha-decada .auto[hidden] { display: none; }
+/* nome dos pontos das camadas no mapa da tela (opção "Escrever o nome dos pontos no mapa") */
+.rotulo-ponto { font: italic 11px/1.2 system-ui, sans-serif; color: #2b2b2b; white-space: nowrap; pointer-events: none;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }
+.editar-camada .check { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; }
