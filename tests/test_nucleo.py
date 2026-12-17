@@ -215,3 +215,22 @@ def test_nome_no_mapa(projeto, arquivos):
     assert q.t["lugares"].set_index("id").at["aldeia-alfa", "nome_mapa"] == "Alfa"
     S.definir_lugar(q, "aldeia-alfa", confirmar=None, nome_mapa="")
     assert dados_do_mapa(q)["lugares"].at["aldeia-alfa", "rotulo"] == "Aldeia Alfa"
+
+
+def test_icone_e_tamanho_dos_pontos(projeto, arquivos):
+    """Ícone e tamanho escolhidos para a camada valem para todos os pontos; valores que não existem são ignorados."""
+    import json
+    from app.api import camadas as C
+    from app.associacao import servico as S
+    S.importar_camadas(projeto, arquivos[1], "lugares.kml")
+    cam = projeto.t["camadas"]
+    cid = cam[cam.tipos.astype(str).str.contains("ponto")].id.iat[0]
+    assert C.limpar_estilo({"marcador": "x", "escala": "muito"}) == {}
+    assert C.limpar_estilo({"marcador": "^", "escala": 9, "cor_ponto": "#123456"}) == {"marcador": "^", "escala": 4.0, "cor_ponto": "#123456"}
+    C.alterar(projeto.id, cid, C.DadosCamada(nome_legenda="Pontos", estilo={"marcador": "s", "escala": 1.5}))
+    pts = [f["properties"] for f in json.loads(C.geojson_camada(projeto, cid))["features"] if f["properties"]["tipo"] == "ponto"]
+    assert pts and all(p["marcador"] == "s" and p["escala"] == 1.5 for p in pts)
+    assert projeto.t["camadas"].set_index("id").at[cid, "nome_legenda"] == "Pontos"
+    C.alterar(projeto.id, cid, C.DadosCamada(estilo={}))      # "Do arquivo": volta ao ícone do KML
+    pts = [f["properties"] for f in json.loads(C.geojson_camada(projeto, cid))["features"] if f["properties"]["tipo"] == "ponto"]
+    assert all(p["marcador"] == "o" for p in pts)

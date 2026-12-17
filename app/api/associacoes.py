@@ -58,6 +58,8 @@ def lugares(pid: str):
     lg["pessoas"] = lg.id.map(n).fillna(0).astype(int)
     out = registros(lg.sort_values(["pessoas", "nome"], ascending=[False, True]).drop(columns=["chave"]))
     for o in out:
+        # "" = a busca de coordenadas ainda não rodou para este lugar; "[]" = rodou e não achou nada
+        o["buscado"] = bool(o["candidatos"])
         o["candidatos"] = json.loads(o["candidatos"] or "[]")
     return out
 

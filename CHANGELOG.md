@@ -1,5 +1,19 @@
 # O que mudou em cada versão
 
+## [Não lançado]
+
+### Dados geográficos
+- **Editar camada:** cada camada ganhou o botão "Editar", para mudar o nome na legenda e, nas camadas com pontos, o ícone (círculo, quadrado, triângulo, losango, estrela, cruz ou pentágono) e o tamanho (pequeno a muito grande). "Do arquivo" volta ao que veio do Google Earth. Vale para o mapa da tela e o mapa final.
+- O mapa da tela agora desenha os pontos das camadas com o ícone e o tamanho de cada um, como no mapa final (antes eram todos bolinhas iguais).
+
+### Primeiro uso mais claro
+- **Associações:** a explicação da aba Lugares começa por "Procurar coordenadas". Antes da busca, cada lugar diz "Ainda não procurado" (e não mais "Nenhuma sugestão"). O campo de coordenada vazio mostra "latitude, longitude" em vez de um número de exemplo.
+- **Associações:** o botão "Nome no mapa" foi para baixo de cada lugar, e o nome do lugar não quebra mais em duas linhas. O cartão das cores diz que elas já vêm sugeridas pela cor do GenoPro.
+- **Classificação:** marcada como opcional; o botão diz "Pular para Associações" até você salvar algo. A tabela de feições mostra só Nome, Tipo e Período, e "Mostrar mais campos" abre o resto.
+- **Mapa da tela:** aproxima sozinho da área dos lugares depois de enviar arquivos e de procurar coordenadas, se você ainda não mexeu no zoom.
+- **Dados geográficos:** "6 pontos" e "21 áreas" no plural certo; botões "Aproximar" e "×" maiores e mais afastados; "Lendo arquivo…" enquanto um arquivo é processado.
+- Genealogia: legenda "com lugar identificado". Composição: sem ícone de imagem quebrada enquanto a prévia é desenhada.
+
 ## [0.4.3] - 2026-12-16
 
 ### Associações
